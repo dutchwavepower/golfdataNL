@@ -1,11 +1,16 @@
-# Haalt elke 10 minuten de golfhoogte van IJGeul 1 op en publiceert de site (incl. data/IJGeul1.json) op GitHub Pages.
+# Haalt elk uur de golfhoogte van IJGeul 1 op en publiceert de site (incl. data/IJGeul1.json) op GitHub Pages.
 # Instellen: Settings → Pages → Build and deployment → Source: "GitHub Actions".
+#
+# Foutafhandeling:
+#  - Mislukt het ophalen of het publiceren, dan wordt deze run stil overgeslagen; de vorige versie blijft online.
+#  - Het publiceren wordt bij een fout één keer opnieuw geprobeerd.
+#  - Pas als de gepubliceerde data ouder is dan 8 uur, faalt de run. GitHub stuurt dan een melding (e-mail).
 name: IJGeul 1 golfdata
 
 on:
   schedule:
-    - cron: "*/10 * * * *"   # GitHub start dit 'zo goed mogelijk'; vaak een paar minuten later
-  workflow_dispatch:          # handmatig starten via het tabblad Actions
+    - cron: "17 * * * *"   # elk uur op :17 (niet op :00, dan is GitHub het drukst en slaat het vaker runs over)
+  workflow_dispatch:        # handmatig starten via het tabblad Actions
   push:
     branches: [main]
 
@@ -18,22 +23,71 @@ concurrency:
   group: pages
   cancel-in-progress: false
 
+env:
+  MAX_UREN_OUD: 8
+  DATA_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/data/IJGeul1.json
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.deployment2.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+
       - name: Meting ophalen
-        run: node scripts/fetch-IJGeul1.mjs   # mislukt dit, dan blijft de vorige versie van de site gewoon staan
+        id: fetch
+        continue-on-error: true   # mislukt? dan niets publiceren, de vorige versie blijft staan
+        run: node scripts/fetch-IJGeul1.mjs
+
       - uses: actions/configure-pages@v5
+        if: steps.fetch.outcome == 'success'
       - uses: actions/upload-pages-artifact@v3
+        if: steps.fetch.outcome == 'success'
         with:
           path: .
-      - id: deployment
+
+      - name: Publiceren
+        id: deployment
+        if: steps.fetch.outcome == 'success'
+        continue-on-error: true
         uses: actions/deploy-pages@v4
+
+      - name: Even wachten voor tweede poging
+        if: steps.fetch.outcome == 'success' && steps.deployment.outcome == 'failure'
+        run: sleep 30
+      - name: Publiceren (tweede poging)
+        id: deployment2
+        if: steps.fetch.outcome == 'success' && steps.deployment.outcome == 'failure'
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+
+      - name: Controle - is de online data niet te oud?
+        if: always()
+        env:
+          GEPUBLICEERD: ${{ steps.deployment.outcome == 'success' || steps.deployment2.outcome == 'success' }}
+        run: |
+          if [ "$GEPUBLICEERD" = "true" ]; then
+            echo "Nieuwe data gepubliceerd."
+            exit 0
+          fi
+          node -e '
+            const max = Number(process.env.MAX_UREN_OUD);
+            (async () => {
+              let uren = Infinity;
+              try {
+                const res = await fetch(process.env.DATA_URL + "?t=" + Date.now(), { cache: "no-store" });
+                const j = await res.json();
+                uren = (Date.now() - new Date(j.opgehaald)) / 3600000;
+              } catch (e) { console.log("Online data niet te lezen: " + e.message); }
+              if (!(uren <= max)) {
+                console.log(`::error::Online golfdata is ${isFinite(uren) ? uren.toFixed(1) + " uur" : "onbekend"} oud (grens ${max} uur). Kijk naar de stappen hierboven.`);
+                process.exit(1);
+              }
+              console.log(`::warning::Deze run overgeslagen; online data is ${uren.toFixed(1)} uur oud, dat is nog binnen ${max} uur.`);
+            })();
+          '
