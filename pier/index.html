@@ -1,0 +1,1601 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#0b1418"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IJmuiden Pier">
+<title>IJmuiden Pier - Onshore - Dutch Wave Power v13</title>
+<meta name="claude:search" content="Interactieve 3D-impressie van de Noord- en Zuidpier van IJmuiden met vijf golfenergieomzetters van Dutch Wave Power. Stel golfhoogte, periode, waterstand en talud in, wissel van drijverontwerp en camerastandpunt, laat dag en nacht de echte tijd volgen of kies zelf een tijdstip, of volg de rondleiding. Toont ook of de Zuidpier en Noordpier open of gesloten zijn. Realistische zee met schaduwen, schuim en wolken.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: full-bleed live 3D scene; a compact title tag top-left and a collapsible control sheet bottom. Single dark "instrument" look over the scene. */
+:root{
+  --glass: rgba(14,24,30,.78);
+  --glass-line: rgba(160,200,210,.18);
+  --ink: #e6eef0;
+  --ink-dim: #93a8ad;
+  --sea: #4fc1c0;
+  --ok: #7fd38a;
+  --warn: #f0b85a;
+  --drum: #e8661f;
+  --font-ui: "IBM Plex Sans Condensed", "Arial Narrow", system-ui, sans-serif;
+  --font-num: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  color-scheme: dark;
+}
+html,body{height:100%;overflow:hidden}
+body{background:#0b1418;color:var(--ink);font-family:var(--font-ui);font-size:14px}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:inherit;color:var(--ink);background:transparent;border:1px solid var(--glass-line);border-radius:10px;padding:0 13px;min-height:40px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:hover{border-color:var(--sea)}
+button:focus-visible,input:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid var(--sea);outline-offset:2px}
+button[aria-pressed="true"]{background:rgba(79,193,192,.20);border-color:var(--sea)}
+.top{position:fixed;left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));top:calc(12px + env(safe-area-inset-top,0px));display:flex;justify-content:space-between;align-items:flex-start;gap:10px;pointer-events:none}
+.top>*{pointer-events:auto}
+.card,.panel,.cap,.round{background:var(--glass);border:1px solid var(--glass-line);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.card{border-radius:12px;padding:8px 12px}
+.name{margin:0;font-size:15px;font-weight:600}
+.livebadge{display:none;margin-left:6px;color:var(--ok);font-size:13px;animation:liveblink 2.4s ease-in-out infinite} .livebadge.on{display:inline}
+@keyframes liveblink{0%,100%{opacity:1}50%{opacity:.25}}
+.piers{display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:3px;font-size:13.5px;color:var(--ink-dim)}
+.pier{display:inline-flex;align-items:center;gap:5px;white-space:nowrap} .pier b{font-weight:600;color:var(--ink)}
+.pier i{width:9px;height:9px;border-radius:50%;background:#7d8f94} .pier.open i{background:#45d07a} .pier.shut i{background:#ff5a4d}
+.round{width:44px;height:44px;min-height:44px;border-radius:50%;padding:0;font-size:18px;font-weight:600;flex:none}
+#info{font-family:Georgia,serif;font-style:italic;font-size:21px}
+.cap{position:fixed;left:50%;top:calc(80px + env(safe-area-inset-top,0px));transform:translateX(-50%);width:max-content;max-width:min(640px,calc(100% - 24px));border-radius:12px;padding:10px 16px;font-size:15px;line-height:1.35;text-align:center;pointer-events:none}
+.cap small{display:block;color:var(--ink-dim);font-size:13px;margin-top:2px}
+.sheet{position:fixed;left:0;right:0;bottom:0;padding:0 max(12px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));pointer-events:none}
+.panel{pointer-events:auto;margin:0 auto;max-width:720px;border-radius:16px;overflow:hidden}
+.grab{display:block;width:100%;min-height:20px;height:20px;border:0;border-radius:0;padding:0;touch-action:none} .grab i{display:block;width:40px;height:4px;border-radius:2px;background:rgba(200,220,225,.45);margin:auto}
+.bar{display:flex;align-items:center;gap:8px;padding:0 10px 8px 14px}
+.sum{flex:1;min-width:0;border:0;padding:0;display:flex;flex-wrap:wrap;align-items:center;gap:0 14px;color:var(--ink-dim);font-size:13.5px;text-align:left}
+.sum b{font-family:var(--font-num);font-weight:500;font-size:16px;color:var(--ink)} .sum span{white-space:nowrap}
+.pill{font-size:12px;padding:1px 8px;border-radius:999px;border:1px solid currentColor;color:var(--warn)}
+#tog{display:flex;align-items:center;gap:7px;flex:none} #tog svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#tog .cl{display:none} #tog[aria-expanded=true]{background:var(--sea);border-color:var(--sea);color:#06262a;font-weight:600} #tog[aria-expanded=true] .cl{display:inline} #tog[aria-expanded=true] .op{display:none}
+.body{border-top:1px solid var(--glass-line);padding:10px 14px 14px}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;background:rgba(160,200,210,.12);border-radius:11px;padding:3px}
+.tabs button{border:0;border-radius:8px;min-height:36px;padding:0 4px;color:var(--ink-dim)} .tabs button[aria-selected=true]{background:rgba(230,240,242,.17);color:var(--ink);font-weight:600}
+.pane{display:grid;gap:12px;padding-top:12px;min-height:118px;align-content:start} .pane.sea{grid-template-columns:1fr 1fr;gap:10px 22px} .wide{grid-column:1/-1}
+.qs{min-width:0} .qs label{display:flex;justify-content:space-between;gap:6px;font-size:13px;color:var(--ink-dim);white-space:nowrap}
+.qs output{font-family:var(--font-num);color:var(--ink);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:30px;margin:0;display:block;accent-color:var(--sea);touch-action:pan-y}
+.lim{position:relative;height:3px;margin:-7px 8px 4px} .lim i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--warn);border-radius:2px;opacity:.85}
+.live{display:flex;align-items:center;gap:8px;flex-wrap:wrap} .live span{color:var(--ink-dim);font-size:13px;min-width:0;flex:1 1 180px} .live span b{color:var(--ink);font-weight:600} .live span.err{color:var(--warn)}
+.facts{margin:0;display:grid;grid-template-columns:repeat(3,1fr);gap:10px 14px} .facts .w{grid-column:span 2} .facts dt{color:var(--ink-dim);font-size:13px} .facts dd{margin:0;font-family:var(--font-num);font-size:14px}
+.seg{display:flex;gap:7px;overflow-x:auto;padding:0 12px 12px;scrollbar-width:none;overscroll-behavior-x:contain;-webkit-mask:linear-gradient(90deg,transparent 0,#000 12px,#000 calc(100% - 26px),transparent);mask:linear-gradient(90deg,transparent 0,#000 12px,#000 calc(100% - 26px),transparent)}
+.seg::-webkit-scrollbar{display:none} .seg button{flex:none;border-radius:999px;font-size:14px}
+.veil{position:fixed;inset:0;background:rgba(4,12,16,.55);display:grid;place-items:center;padding:calc(12px + env(safe-area-inset-top,0px)) 12px calc(12px + env(safe-area-inset-bottom,0px));z-index:5}
+.dlg{width:100%;max-width:540px;max-height:100%;display:flex;flex-direction:column;background:#10202a;border:1px solid var(--glass-line);border-radius:16px;overflow:hidden}
+.dlgh{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 12px 8px 18px} .dlgh h1{margin:0;font-size:17px;line-height:1.25}
+.dlgb{overflow:auto;padding:0 18px 16px;font-size:15px;line-height:1.5;overscroll-behavior:contain} .dlgb p{margin:4px 0 12px} .dlgb a{color:var(--sea)}
+details{border-top:1px solid var(--glass-line)} summary{min-height:44px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;font-weight:600;list-style:none} summary::-webkit-details-marker{display:none} summary::after{content:"+";font-size:20px;color:var(--sea)} details[open] summary::after{content:"−"}
+details p{color:#c3d1d5}
+@media (max-width:520px){.pane.sea{gap:8px 16px} .facts{grid-template-columns:1fr 1fr} #togT{display:none} #tog[aria-expanded=true] #togT{display:inline} .panel{border-radius:18px}}
+@media (max-width:520px){.panel:has(#tog[aria-expanded=true]) .sum span:nth-child(3){display:none}}
+@media (max-height:480px){.sheet{padding-bottom:6px} .grab{min-height:12px;height:12px} .seg{padding-bottom:7px} .bar{padding-bottom:4px} .body{max-height:calc(100vh - 170px);overflow:auto}}
+@media (prefers-reduced-motion:reduce){.livebadge{animation:none}}
+</style>
+
+<canvas id="c" aria-label="3D-scène van de Noord- en Zuidpier van IJmuiden met havenlichten en vijf golfenergieomzetters aan de zeezijde van de Zuidpier"></canvas>
+
+
+<header class="top">
+  <div class="card">
+    <p class="name">IJmuiden Pier <span id="liveBadge" class="livebadge" title="Golfhoogte live van meetboei IJGeul 1">live</span></p>
+    <div class="piers" id="piers" hidden>
+      <span class="pier" id="pZ"><i></i>Zuidpier <b>onbekend</b></span><span class="pier" id="pN"><i></i>Noordpier <b>onbekend</b></span>
+    </div>
+  </div>
+  <button class="round" id="info" aria-label="Uitleg en bronnen" title="Uitleg en bronnen">i</button>
+</header>
+<div class="cap" id="cap" hidden aria-live="polite"></div>
+
+<div class="sheet"><div class="panel" id="panel">
+  <button class="grab" id="grab" aria-label="Instellingen openen of sluiten" aria-controls="body"><i></i></button>
+  <div class="bar">
+    <button class="sum" id="sum" aria-label="Instellingen openen of sluiten"><span><b id="hsSum"></b> golven</span><span><b id="pw">0.0</b> kW/m</span><span><b id="clSum"></b></span><span id="pill" class="pill warn" hidden>golven breken</span></button>
+    <button id="tog" aria-expanded="false" aria-controls="body"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="op" d="M4 7h9M19 7h1M4 17h1M11 17h9M13 4.5v5M5 14.5v5"/><path class="cl" d="M6 9l6 6 6-6"/></svg><span id="togT">Instellingen</span></button>
+  </div>
+  <div class="body" id="body" hidden>
+    <div class="tabs" role="tablist" aria-label="Instellingen">
+      <button role="tab" id="tb0" aria-controls="tp0" aria-selected="true">Zee</button><button role="tab" id="tb1" aria-controls="tp1" aria-selected="false">Licht</button><button role="tab" id="tb2" aria-controls="tp2" aria-selected="false">Drijvers</button><button role="tab" id="tb3" aria-controls="tp3" aria-selected="false">Cijfers</button>
+    </div>
+    <section class="pane sea" id="tp0" role="tabpanel" aria-labelledby="tb0">
+      <div class="live wide"><button id="live" aria-pressed="false">Live IJGeul 1</button><span id="liveS">Golfhoogte van de meetboei, via Waterinfo</span></div>
+      <div class="qs"><label for="hs"><span>Golfhoogte H<sub>s</sub></span><output id="hsO"></output></label><input id="hs" type="range" min="0.3" max="6" step="0.1" value="1.5"></div>
+      <div class="qs"><label for="te"><span>Periode T<sub>e</sub></span><output id="teO"></output></label><input id="te" type="range" min="3" max="10" step="0.1" value="7.5"><div class="lim" aria-hidden="true"><i id="teLim"></i></div></div>
+      <div class="qs"><label for="tide"><span>Waterstand (NAP)</span><output id="tideO"></output></label><input id="tide" type="range" min="-1" max="1.5" step="0.1" value="0"></div>
+      <div class="qs"><label for="slope"><span>Talud</span><output id="slO"></output></label><input id="slope" type="range" min="0" max="4" step="1" value="2" aria-label="Taludhelling: 1:3, 1:2, 30°, 40° of 90° (verticale kade)"></div>
+    </section>
+    <section class="pane" id="tp1" role="tabpanel" aria-labelledby="tb1" hidden>
+      <div class="qs"><label for="clock"><span>Tijdstip</span><output id="clockO"></output></label><input id="clock" type="range" min="0" max="1439" step="5" value="720" aria-label="Tijdstip op de dag"></div>
+      <div class="live"><button id="now" aria-pressed="true">Echte tijd</button><button id="dusk" aria-pressed="false">Avondlicht</button><span id="sunS"></span></div>
+    </section>
+    <section class="pane" id="tp2" role="tabpanel" aria-labelledby="tb2" hidden>
+      <div class="live"><button id="livery" title="Volgend ontwerp voor de drijvers">Volgend ontwerp ›</button><span id="liveryS"></span></div>
+    </section>
+    <section class="pane" id="tp3" role="tabpanel" aria-labelledby="tb3" hidden>
+      <dl class="facts">
+        <div><dt>Weer</dt><dd id="fW"></dd></div><div><dt>Golflengte</dt><dd id="fL"></dd></div><div><dt>Groepsnelheid</dt><dd id="fC"></dd></div><div><dt>H<sub>s</sub>/h</dt><dd id="fB"></dd></div>
+        <div><dt>Diepte bij omzetters</dt><dd id="fD"></dd></div><div><dt>H<sub>s</sub> in de haven</dt><dd id="fH"></dd></div><div class="w"><dt>Pierlengtes</dt><dd id="fP"></dd></div>
+      </dl>
+    </section>
+  </div>
+  <nav class="seg" aria-label="Camerastandpunt">
+    <button id="v1">Omzetters</button><button id="v0" aria-pressed="true">Overzicht</button><button id="v2">Onder water</button><button id="v3">Pierkop zuid</button><button id="v4">Pierkop noord</button><button id="tour" aria-pressed="false">Rondleiding</button>
+  </nav>
+</div></div>
+
+<div class="veil" id="veil" hidden><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT">
+  <div class="dlgh"><h1 id="dlgT">IJmuiden Pier - Onshore - Dutch Wave Power v13</h1><button class="round" id="infoX" aria-label="Uitleg sluiten">✕</button></div>
+  <div class="dlgb">
+    <p>Impressie van vijf golfenergieomzetters van Dutch Wave Power aan de zeekant van de Zuidpier. De drijvers rollen met de golven langs het talud op en neer. De beweging is een illustratie, geen simulatie-uitvoer.</p>
+    <div id="appBox" hidden><p><button id="appGo" hidden>Zet op je telefoon</button></p><p id="appTip"></p></div>
+    <details><summary>Zijn de pieren open?</summary><p id="pierNote">De status komt van de <a href="https://www.ijrb.nl/strand-ijmuiden/zuid-en-noordpier/" target="_blank" rel="noopener">IJmuider Reddingsbrigade</a>. Ter plaatse gelden altijd de vlag en het hek: rood is gesloten.</p><p id="pierWhen"></p></details>
+    <details><summary>Live metingen</summary><p>Golfhoogte van meetboei IJGeul 1 (Rijkswaterstaat Waterinfo). Wind op de Zuidpier en waterstand in IJmuiden Haven (HMC Infobord IJmuiden). De pagina kijkt elke 10 minuten of er nieuwe metingen zijn. De golfperiode stel je zelf in. Verschuif je golfhoogte of waterstand, dan gaat live uit.</p></details>
+    <details><summary>Golven en weer</summary><p>Zonnig tot 1 m golfhoogte, daarna steeds bewolkter en vanaf 4 m storm met regen. Schuimstrepen verschijnen bij live wind vanaf windkracht 5. Golven zijn begrensd op een steilheid van 1:16; het oranje deel onder de periodeschuif komt op zee niet voor. In de haven is de golfhoogte vereenvoudigd tot hoogstens 1 m. Golfvermogen: P = ρg·H<sub>s</sub>²·c<sub>g</sub>/16.</p></details>
+    <details><summary>Golfenergieomzetters</summary><p>Maten uit Slope30, met een drijver van 2,20 m breed. Een eenvoudig krachtenmodel rekent met zwaartekracht, opwaartse kracht, stromend water, traagheid en een generator die in beide richtingen remt. De snelheid is hoogstens 3,5 m/s.</p></details>
+    <details><summary>Pieren en licht</summary><p>Pieren overgetrokken van de kaart, schaal geschat. Kruin op NAP +3,6 m (AHN4, gemeten op de Zuidpier; Noordpier gelijk aangenomen). Zeebodem geschat uit de zeekaart. Havenlichten, randen en blokken naar foto's; mensen en fietsen op ware grootte. Daglicht volgt de echte tijd en zonnestand; het maanlicht is sfeer.</p></details>
+  </div>
+</div></div>
+
+<script src="three.min.js"></script>
+<script src="OrbitControls.js"></script>
+<script>
+(function(){
+const V=THREE.Vector3;
+const g=9.81, rho=1025;
+const S={hs:1.5, te:7.5, h:10, T:0, s:0.5774};   // h = water depth at the WECs (bed + tide), T = tide level vs NAP
+const SLOPES=[0.3333,0.5,0.5774,0.8391,200], SLOPE_LBL=['1:3','1:2','30°','40°','90°'];   // slope options (tan of the angle)
+const HMAX=20;   // pier slopes are built down to this depth; the sea bed hides what lies below it
+let DEP=10;      // bed depth at the WEC site, from the bathymetry
+const CREST=3.6, HW=4.2;                 // crest at NAP +3.60 m (AHN4, Zuidpier at the WEC site), half crest width (1.2 m verge + 6 m road + 1.2 m verge)
+// WEC troughs (Slope30 drum)
+const NDEV=5, TW=2.72, W_REEL=0.25, X_REEL=TW/2-0.01-W_REEL/2,   // reels pushed out against the raised side walls (1 cm clearance)
+      L_DRUM=2*(X_REEL-W_REEL/2),            // the drum is widened up to the reels
+      TI=L_DRUM+2*(0.035+0.05), SLOT=(TW-TI)/2, SPACING=TW+0.44, TD=1.2, D_SLOT=1.2-0.815;   // 5 cm clearance between the drum's end braces (x = ±1.01 m) and the inner walls; reels overhang the low inner wall
+const AXIS_H=1.115, R_DRUM=0.915, R_REEL=0.3;
+const XS=[...Array(NDEV)].map((_,i)=>(i-(NDEV-1)/2)*SPACING);
+const XH=(NDEV-1)/2*SPACING+TW/2+0.6;    // half-length of the trough block along the pier
+// Plan: both IJmuiden piers, traced from a map (east = +x, south = +z, so the scene is not mirrored); scale estimated
+const KPX=1.75, OX=1000, OY=700;
+const M=(px,py)=>new V((px-OX)*KPX,0,(py-OY)*KPX);
+function mkPier(name,pts){
+  const curve=new THREE.CatmullRomCurve3(pts.map(q=>M(q[0],q[1])),false,'centripetal');
+  curve.arcLengthDivisions=3000;
+  const L=curve.getLength(), N=Math.max(8,Math.round(L/6)), sp=curve.getSpacedPoints(N);
+  const smp=sp.map((q,i)=>{ const a=sp[Math.max(0,i-1)], b=sp[Math.min(N,i+1)];
+    const t=b.clone().sub(a).setY(0).normalize(); return {s:L*i/N, p:q.clone().setY(0), t, o:new V(-t.z,0,t.x)}; });
+  return {name,L,N,smp, at(s){ const fq=Math.max(0,Math.min(N,s/L*N)), i=Math.min(N-1,Math.floor(fq)), r=fq-i, A=smp[i], B=smp[i+1];
+    const t=A.t.clone().lerp(B.t,r).normalize(); return {s, p:A.p.clone().lerp(B.p,r), t, o:new V(-t.z,0,t.x)}; }};
+}
+const PIERS=[
+  mkPier('Zuidpier',[[1400,790],[1330,770],[1150,845],[985,915],[800,985],[620,1052],[525,1072],[420,1045],[345,985],[295,915],[250,840],[215,760],[198,690],[191,610]]),
+  mkPier('Noordpier',[[2060,294],[1940,290],[1700,282],[1450,272],[1300,232],[1150,196],[1000,166],[900,178],[800,214],[735,248],[705,280],[697,305]]),
+  mkPier('Noordpier binnenarm',[[1455,272],[1400,300],[1330,335],[1262,372]])
+];
+const LAND=[
+  [[2200,-1500],[1840,0],[1690,268],[1720,300],[3400,300],[3400,-1500]],
+  [[985,925],[1330,775],[1700,728],[3400,728],[3400,3000],[1150,3000],[1180,1450],[1110,1120]]
+].map(poly=>poly.map(q=>M(q[0],q[1])));
+function landSD(x,z){   // signed distance to the coast: + on land, - at sea (m)
+  let best=-1e9;
+  for(const poly of LAND){
+    let inside=false, dmin=1e18;
+    for(let i=0,j=poly.length-1;i<poly.length;j=i++){
+      const a=poly[j], b=poly[i];
+      if(((b.z>z)!==(a.z>z)) && (x<(a.x-b.x)*(z-b.z)/(a.z-b.z)+b.x)) inside=!inside;
+      const ex=a.x-b.x, ez=a.z-b.z, px=x-b.x, pz=z-b.z, tt=Math.max(0,Math.min(1,(px*ex+pz*ez)/(ex*ex+ez*ez)));
+      const dx=px-ex*tt, dz=pz-ez*tt, d=dx*dx+dz*dz; if(d<dmin) dmin=d;
+    }
+    const sd=(inside?1:-1)*Math.sqrt(dmin); if(sd>best) best=sd;
+  }
+  return best;
+}
+function landY(sd){ if(sd<75) return sd*0.04; if(sd<150) return 3; return Math.min(6,3+(sd-150)*0.03); }
+// sea bed from the chart's depth contours: ~10 m at 1.3 km off the beach, 15 m at 3 km, 20 m further out
+function seaDepth(D){ if(D<1300) return D/130; if(D<3000) return 10+(D-1300)/340; return Math.min(20,15+(D-3000)/400); }
+const CHAN=[[1750,505],[1450,490],[444,457],[-800,380],[-4000,150]].map(q=>M(q[0],q[1]));   // dredged fairway into the harbour
+function chanDist(x,z){ let best=1e18;
+  for(let i=0;i<CHAN.length-1;i++){ const a=CHAN[i], b=CHAN[i+1], ex=b.x-a.x, ez=b.z-a.z, tt=Math.max(0,Math.min(1,((x-a.x)*ex+(z-a.z)*ez)/(ex*ex+ez*ez)));
+    const d=Math.hypot(x-a.x-ex*tt,z-a.z-ez*tt); if(d<best) best=d; } return best; }
+function groundY(sd,cd){
+  if(sd>=0) return landY(sd);
+  let y=-seaDepth(-sd);
+  const w=cd<220?1:(cd>520?0:1-(cd-220)/300);
+  if(sd<-40) y=Math.min(y,y+(-17-y)*w);
+  return y;
+}
+const groundAt=(x,z)=>groundY(landSD(x,z),chanDist(x,z));
+const $=id=>document.getElementById(id);
+
+const renderer=new THREE.WebGLRenderer({canvas:$('c'),antialias:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x9fb4bf);
+const camera=new THREE.PerspectiveCamera(55,1,0.3,9000);
+const controls=new THREE.OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true; controls.maxDistance=3200; controls.minDistance=2.5;
+
+const sunDir=new V(-0.55,0.45,0.7).normalize();   // sun in the south-west
+const hemi=new THREE.HemisphereLight(0xcfe0ea,0x5a5a48,0.75); scene.add(hemi);
+const dl=new THREE.DirectionalLight(0xfff1dc,0.9); dl.position.copy(sunDir).multiplyScalar(100); scene.add(dl);
+
+// ---------- quality: a lighter mode for phones and tablets ----------
+const LOW=matchMedia('(pointer:coarse)').matches || Math.min(screen.width,screen.height)<700;
+if(LOW) renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
+// ---------- tileable water detail: ripple normals (RG) and a foam lace pattern (A) ----------
+const detailTex=(()=>{ const N=256, d=new Uint8Array(N*N*4), h=new Float32Array(N*N); let r=11; const R=()=>{ r=(r*16807)%2147483647; return r/2147483647; };
+  const wv=[]; for(let i=0;i<46;i++){ const m=2+Math.floor(Math.pow(R(),1.4)*24), a=(R()-0.5)*2.3; wv.push([Math.round(m*Math.cos(a)),Math.round(m*Math.sin(a)),R()*6.283,1/Math.pow(m,1.15)]); }
+  for(let j=0;j<N;j++) for(let i=0;i<N;i++){ let y=0; for(const [a,b,p,A] of wv) y+=A*(1-Math.abs(Math.sin((a*i+b*j)*Math.PI/N+p))*1.0); h[j*N+i]=y; }
+  const cells=(n)=>{ const P=[]; for(let i=0;i<n*n;i++) P.push([R(),R()]); return (u,v)=>{ const x=u*n,y=v*n,ix=Math.floor(x),iy=Math.floor(y); let a=9,b=9;
+    for(let q=-1;q<2;q++) for(let w=-1;w<2;w++){ const c=P[((iy+q+n)%n)*n+(ix+w+n)%n], dx=ix+w+c[0]-x, dy=iy+q+c[1]-y, e=Math.sqrt(dx*dx+dy*dy); if(e<a){ b=a; a=e; } else if(e<b) b=e; } return b-a; }; };
+  const c1=cells(9), c2=cells(23), st=1.5;
+  for(let j=0;j<N;j++) for(let i=0;i<N;i++){ const k=(j*N+i)*4, gx=h[j*N+(i+1)%N]-h[j*N+(i+N-1)%N], gy=h[((j+1)%N)*N+i]-h[((j+N-1)%N)*N+i];
+    d[k]=Math.max(0,Math.min(255,128-gx*127*st)); d[k+1]=Math.max(0,Math.min(255,128-gy*127*st)); d[k+2]=128;
+    const f=1-Math.min(1,Math.min(c1(i/N,j/N)*1.5,c2(i/N,j/N)*2.0+0.12)); d[k+3]=Math.round(255*f); }
+  const t=new THREE.DataTexture(d,N,N,THREE.RGBAFormat); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.magFilter=THREE.LinearFilter; t.minFilter=THREE.LinearMipmapLinearFilter; t.generateMipmaps=true; t.anisotropy=LOW?2:8; t.needsUpdate=true; return t; })();
+// ---------- tileable fractal noise: concrete grain (G fine, B pits), stains and clouds (R) ----------
+const grainTex=(()=>{ const N=512, d=new Uint8Array(N*N*4); let r=77; const R=()=>{ r=(r*16807)%2147483647; return r/2147483647; };
+  const layer=(f0,oct,gain)=>{ const o=new Float32Array(N*N); let amp=1, sum=0; for(let q=0,f=f0;q<oct&&f<=N/2;q++,f*=2){ const g=new Float32Array(f*f).map(()=>R()); sum+=amp;
+      for(let j=0;j<N;j++){ const y=j*f/N, y0=Math.floor(y), a=y-y0, v=a*a*(3-2*a), r0=(y0%f)*f, r1=((y0+1)%f)*f; for(let i=0;i<N;i++){ const x=i*f/N, x0=Math.floor(x), b=x-x0, u=b*b*(3-2*b), i0=x0%f, i1=(x0+1)%f;
+        o[j*N+i]+=amp*((g[r0+i0]*(1-u)+g[r0+i1]*u)*(1-v)+(g[r1+i0]*(1-u)+g[r1+i1]*u)*v); } } amp*=gain; }
+    for(let i=0;i<o.length;i++) o[i]/=sum; return o; };
+  const a=layer(4,7,0.55), b=layer(32,4,0.8), c=layer(64,2,0.6);
+  for(let i=0;i<N*N;i++){ d[i*4]=255*Math.max(0,Math.min(1,(a[i]-0.5)*1.7+0.5)); d[i*4+1]=255*Math.max(0,Math.min(1,(b[i]-0.5)*1.8+0.5)); d[i*4+2]=255*Math.max(0,Math.min(1,(c[i]-0.70)*5)); d[i*4+3]=255; }
+  const t=new THREE.DataTexture(d,N,N,THREE.RGBAFormat); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.magFilter=THREE.LinearFilter; t.minFilter=THREE.LinearMipmapLinearFilter; t.generateMipmaps=true; t.anisotropy=LOW?2:8; t.needsUpdate=true; return t; })();
+// ---------- sun shadows around the WEC site: a fixed map (walls, blocks; drawn once) and a small moving one (drums) ----------
+const shTarget=n=>new THREE.WebGLRenderTarget(n,n,{minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,format:THREE.RGBAFormat});
+const shS={size:LOW?1024:2048,half:42,layer:2}, shD={size:LOW?512:1024,half:14,layer:1};
+for(const q of [shS,shD]){ q.rt=shTarget(q.size); q.cam=new THREE.OrthographicCamera(-q.half,q.half,q.half,-q.half,1,200); q.cam.layers.set(q.layer); q.m=new THREE.Matrix4(); }
+const shMat=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,side:THREE.DoubleSide});
+const SHGL=`
+uniform sampler2D uShS; uniform sampler2D uShD; uniform mat4 uShMS; uniform mat4 uShMD;
+float shUnpack(vec4 v){ return dot(v,vec4(1.0/16777216.0,1.0/65536.0,1.0/256.0,1.0)*(255.0/256.0)); }
+float shOne(sampler2D t, mat4 m, vec3 p, float px, float bias){
+  vec3 c=(m*vec4(p,1.0)).xyz*0.5+0.5; vec2 e=min(c.xy,1.0-c.xy); if(min(e.x,e.y)<0.0||c.z>1.0) return 1.0;
+  float s=0.0; vec2 g=c.xy/px-0.5, b=floor(g), f=g-b; b=(b+0.5)*px;
+  for(int i=-1;i<=1;i++) for(int j=-1;j<=1;j++){ vec2 o=vec2(float(i),float(j));
+    vec2 w=vec2(i==-1?1.0-f.x:(i==1?f.x:1.0), j==-1?1.0-f.y:(j==1?f.y:1.0));
+    s+=w.x*w.y*step(c.z-bias,shUnpack(texture2D(t,b+(o+0.5)*px))); }
+  return mix(1.0,s*0.25,smoothstep(0.0,0.08,min(e.x,e.y)));
+}
+float shadowAt(vec3 p){ return min(shOne(uShS,uShMS,p,${(1/shS.size).toFixed(8)},0.0009),shOne(uShD,uShMD,p,${(1/shD.size).toFixed(8)},0.0006)); }
+`;
+function renderShadow(q,centre){
+  q.cam.position.copy(centre).addScaledVector(sunDir,100); q.cam.up.set(0,1,0); q.cam.lookAt(centre); q.cam.updateMatrixWorld(true);
+  q.m.multiplyMatrices(q.cam.projectionMatrix,q.cam.matrixWorldInverse);
+  const bg=scene.background, fg=scene.fog, cc=renderer.getClearColor(new THREE.Color()), ca=renderer.getClearAlpha();
+  scene.background=null; scene.fog=null; scene.overrideMaterial=shMat; renderer.setClearColor(0xffffff,1); renderer.setRenderTarget(q.rt); renderer.clear(); renderer.render(scene,q.cam);
+  renderer.setRenderTarget(null); renderer.setClearColor(cc,ca); scene.overrideMaterial=null; scene.background=bg; scene.fog=fg;
+}
+
+// ---------- shared GLSL ----------
+const f=(x)=>x.toFixed(4);
+const common=SHGL+`
+uniform vec3 uSun; uniform float uUnder; uniform float uTime; uniform float uDepth; uniform float uSlope;
+uniform float uCloud; uniform float uStorm; uniform float uFogD;
+uniform sampler2D uDet; uniform sampler2D uGr; uniform float uDusk; uniform float uNight; uniform float uDir;   // uNight 0 day .. 1 night; uDir strength of the sun or moon
+const vec3 NAMB=vec3(0.33,0.40,0.56), NDIR=vec3(0.44,0.53,0.70);
+vec3 skyCol(vec3 d){
+  float h=max(d.y,0.0);
+  vec3 c=mix(vec3(0.74,0.81,0.85),vec3(0.24,0.44,0.68),pow(h,0.50));
+  float s=max(dot(d,uSun),0.0), az=dot(normalize(d.xz+vec2(1e-4)),normalize(uSun.xz))*0.5+0.5;
+  vec3 dk=mix(mix(vec3(0.62,0.55,0.62),vec3(1.0,0.60,0.30),az*az),mix(vec3(0.30,0.36,0.52),vec3(0.38,0.42,0.56),az),pow(h,0.42));
+  c=mix(c,dk,uDusk);
+  c=mix(c,mix(vec3(0.60,0.63,0.66),vec3(0.38,0.41,0.45),pow(h,0.6))*mix(vec3(1.0),vec3(0.86,0.74,0.74),uDusk),uCloud);
+  vec3 nt=mix(mix(vec3(0.075,0.105,0.165),vec3(0.014,0.026,0.062),pow(h,0.45)),vec3(0.050,0.060,0.080),uCloud);
+  c=mix(c,nt,uNight);
+  c+=mix(mix(vec3(1.0,0.9,0.72),vec3(1.0,0.62,0.30),uDusk)*(pow(s,900.0)*10.0+pow(s,10.0)*0.22),vec3(0.80,0.88,1.0)*(smoothstep(0.99985,0.99990,s)*0.9+pow(s,1400.0)*0.35+pow(s,40.0)*0.07),uNight)*uDir*(1.0-uCloud);
+  return c;
+}
+float cloudN(vec2 p){ return texture2D(uGr,p*0.055).r*0.60+texture2D(uGr,p*0.17+0.37).r*0.27+texture2D(uGr,p*0.51+0.71).r*0.13; }
+// lit clouds: brighter towards the sun, darker underneath; more and heavier when the weather gets worse
+vec3 clouds(vec3 c, vec3 d){
+  if(d.y<=0.005) return c;
+  vec2 p=d.xz/(d.y+0.10)*1.25+vec2(uTime*(0.006+0.03*uStorm),uTime*0.002);
+  float n=cloudN(p), m=cloudN(p+normalize(uSun.xz)*0.35), th=mix(0.545,0.30,uCloud);
+  float den=smoothstep(th,th+mix(0.17,0.30,uCloud),n), lt=clamp(0.62+(n-m)*3.2-den*0.22,0.0,1.0);
+  vec3 lo=mix(mix(vec3(0.66,0.71,0.77),vec3(0.52,0.42,0.50),uDusk*(1.0-uNight)),vec3(0.30,0.33,0.36),uCloud), hi=mix(mix(vec3(1.0,0.995,0.98),vec3(1.0,0.70,0.46),uDusk*(1.0-uNight)),vec3(0.60,0.63,0.66),uCloud);
+  float s=max(dot(d,uSun),0.0); hi+=vec3(0.25,0.2,0.12)*pow(s,24.0)*(1.0-uCloud)*uDir;
+  lo*=mix(vec3(1.0),vec3(0.10,0.13,0.20),uNight); hi*=mix(vec3(1.0),vec3(0.17,0.21,0.30)+0.10*pow(s,12.0),uNight);
+  return mix(c,mix(lo,hi,lt),den*smoothstep(0.005,0.13,d.y)*mix(0.90,0.88,uCloud));
+}
+// ambient + sun, warm and low at sunset
+vec3 lit(float amb, float sun){ return amb*mix(mix(vec3(1.0),vec3(0.80,0.76,0.90),uDusk),NAMB,uNight)*(1.0-0.12*uCloud)+sun*uDir*mix(mix(vec3(1.0),vec3(1.22,0.80,0.50),uDusk),NDIR,uNight); }
+vec3 applyFog(vec3 col, vec3 wp){
+  float d=length(wp-cameraPosition);
+  if(uUnder>0.5){ float f=1.0-exp(-d*0.09); return mix(col, vec3(0.05,0.26,0.30)*mix(1.0,0.22,uNight), f); }
+  float f=1.0-exp(-d*uFogD); vec3 v=normalize(wp-cameraPosition); return mix(col, skyCol(vec3(v.x,0.02,v.z)), f);
+}
+float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+float vnoise(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.0-2.0*f);
+  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y); }
+uniform sampler2D uFloor; uniform vec4 uFloorRect;
+float floorY(vec2 xz){ vec2 uv=(xz-uFloorRect.xy)*uFloorRect.zw; return texture2D(uFloor,uv).r*21.0-14.0; }
+uniform vec4 uA[8]; uniform vec4 uB[8]; uniform float uShelter; uniform float uTide; uniform float uHs; uniform float uRunF; uniform float uAmp;
+float etaAt(vec2 xz){ float y=0.0;
+  for(int i=0;i<8;i++) y+=uA[i].w*sin(uA[i].z*dot(uA[i].xy,xz)-uB[i].x*uTime+uB[i].z);
+  float m=texture2D(uFloor,(xz-uFloorRect.xy)*uFloorRect.zw).g; return y*mix(1.0,uShelter,m); }
+// run-up on the slopes: the water climbs higher than the open-sea surface, leaves a foam band and wet stones
+vec3 runup(vec3 c, vec3 p){
+  float e=etaAt(p.xz)*uAmp; float L=uTide+(e>0.0?uRunF*e:e);   // same run-up as the WECs follow
+  float band=0.2+0.12*uHs;
+  float nz=vnoise(p.xz*1.7+vec2(uTime*0.8,-uTime*0.6))*0.6+vnoise(p.xz*4.3-uTime)*0.4;
+  vec2 fu=p.xz*0.22+vec2(uTime*0.02,p.y*0.13); float lc=texture2D(uDet,fu).a*0.5+texture2D(uDet,fu*2.3).a*0.5;
+  float bd=1.0-smoothstep(0.0,band*1.6,abs(p.y-L+0.35*band)), foam=pow(bd,1.6)*(0.08+0.50*smoothstep(0.30,1.0,lc)+0.10*nz)*(0.55+0.45*nz);
+  float wet=1.0-smoothstep(L,L+0.25*uHs+0.15,p.y);
+  c*=mix(1.0,0.72,wet);
+  return mix(c,vec3(0.98,1.03,1.03)*mix(1.0,0.74,uCloud),foam*0.9*(1.0-0.65*uUnder));
+}
+`;
+const U={uSun:{value:sunDir},uUnder:{value:0},uTime:{value:0},uDepth:{value:S.h},uSlope:{value:S.s},uSumA:{value:1},uFloor:{value:null},uFloorRect:{value:new THREE.Vector4()},uShelter:{value:1},uCloud:{value:0},uStorm:{value:0},uFogD:{value:0.00022},uTide:{value:0},uHs:{value:1.5},uRunF:{value:2},uAmp:{value:1},uWind:{value:new THREE.Vector2(0.985,0.174)},uStreak:{value:0},
+  uShS:{value:shS.rt.texture},uShD:{value:shD.rt.texture},uShMS:{value:shS.m},uShMD:{value:shD.m},uDet:{value:detailTex},uGr:{value:grainTex},uDusk:{value:0},uNight:{value:0},uDir:{value:1},
+  uSiteO:{value:new THREE.Vector2()},uSX:{value:new THREE.Vector2(0,1)},uSZ:{value:new THREE.Vector2(1,0)},uDr:{value:[0,1,2,3,4].map(()=>new THREE.Vector4(0,0,-99,0))}};
+const HS_HARBOUR=1.0;   // max significant wave height between the pier heads (m)
+// sea floor + land + piers baked into a texture (height in R), shared by the water shader and the camera
+const FX0=M(-250,0).x, FX1=M(2250,0).x, FZ0=M(0,-150).z, FZ1=M(0,1350).z, FW=1024, FH=616, fdx=(FX1-FX0)/FW, fdz=(FZ1-FZ0)/FH;
+const landGrid=new Float32Array(FW*FH);
+for(let j=0;j<FH;j++) for(let i=0;i<FW;i++){ const x=FX0+(i+0.5)*fdx, z=FZ0+(j+0.5)*fdz; landGrid[j*FW+i]=groundY(landSD(x,z),chanDist(x,z)); }
+const floorArr=new Float32Array(FW*FH), floorBytes=new Uint8Array(FW*FH*4);
+const floorTex=new THREE.DataTexture(floorBytes,FW,FH,THREE.RGBAFormat);
+floorTex.magFilter=floorTex.minFilter=THREE.LinearFilter; floorTex.generateMipmaps=false;
+U.uFloor.value=floorTex; U.uFloorRect.value.set(FX0,FZ0,1/(FX1-FX0),1/(FZ1-FZ0));
+function buildFloor(){
+  const s=S.s, WT=HW+(CREST+HMAX)/s;
+  for(let k=0;k<FW*FH;k++) floorArr[k]=landGrid[k];
+  for(const pr of PIERS){
+    const sp=pr.smp;
+    for(let n=0;n<sp.length-1;n++){
+      const a=sp[n].p, b=sp[n+1].p, ex=b.x-a.x, ez=b.z-a.z, ee=ex*ex+ez*ez||1;
+      const i0=Math.max(0,Math.floor((Math.min(a.x,b.x)-WT-FX0)/fdx)), i1=Math.min(FW-1,Math.ceil((Math.max(a.x,b.x)+WT-FX0)/fdx));
+      const j0=Math.max(0,Math.floor((Math.min(a.z,b.z)-WT-FZ0)/fdz)), j1=Math.min(FH-1,Math.ceil((Math.max(a.z,b.z)+WT-FZ0)/fdz));
+      for(let j=j0;j<=j1;j++){ const z=FZ0+(j+0.5)*fdz;
+        for(let i=i0;i<=i1;i++){ const x=FX0+(i+0.5)*fdx;
+          const tt=Math.max(0,Math.min(1,((x-a.x)*ex+(z-a.z)*ez)/ee)), d=Math.hypot(x-a.x-ex*tt,z-a.z-ez*tt);
+          const y=CREST-s*Math.max(0,d-HW), k=j*FW+i; if(y>floorArr[k]) floorArr[k]=y; } }
+    }
+  }
+  for(let k=0;k<FW*FH;k++){ floorBytes[k*4]=Math.max(0,Math.min(255,Math.round((floorArr[k]+14)/21*255))); floorBytes[k*4+1]=Math.round(maskArr[k]*255); floorBytes[k*4+3]=255; }
+  floorTex.needsUpdate=true;
+}
+// harbour mask (G channel): 1 well inside the pier heads, easing to 0 over 350 m towards the harbour mouth, 0 outside
+const maskArr=new Float32Array(FW*FH);
+(function(){
+  const poly=[...PIERS[0].smp.map(c=>c.p), ...PIERS[1].smp.slice().reverse().map(c=>c.p), M(3400,300), M(3400,728)];
+  const A=PIERS[0].smp[PIERS[0].N].p, B=PIERS[1].smp[PIERS[1].N].p, ex=B.x-A.x, ez=B.z-A.z, ee=ex*ex+ez*ez;
+  for(let j=0;j<FH;j++){
+    const z=FZ0+(j+0.5)*fdz, xs=[];
+    for(let i=0,k=poly.length-1;i<poly.length;k=i++){ const a=poly[k], b=poly[i]; if((a.z>z)!==(b.z>z)) xs.push(a.x+(z-a.z)/(b.z-a.z)*(b.x-a.x)); }
+    xs.sort((a,b)=>a-b);
+    for(let q=0;q+1<xs.length;q+=2){
+      const i0=Math.max(0,Math.ceil((xs[q]-FX0)/fdx-0.5)), i1=Math.min(FW-1,Math.floor((xs[q+1]-FX0)/fdx-0.5));
+      for(let i=i0;i<=i1;i++){ const x=FX0+(i+0.5)*fdx, tt=Math.max(0,Math.min(1,((x-A.x)*ex+(z-A.z)*ez)/ee));
+        const u=Math.min(1,Math.hypot(x-A.x-ex*tt,z-A.z-ez*tt)/350); maskArr[j*FW+i]=u*u*(3-2*u); }
+    }
+  }
+})();
+function shelterAt(x,z){ const i=Math.max(0,Math.min(FW-1,Math.floor((x-FX0)/fdx))), j=Math.max(0,Math.min(FH-1,Math.floor((z-FZ0)/fdz))); return 1+(U.uShelter.value-1)*maskArr[j*FW+i]; }
+function floorYjs(x,z){
+  const fi=(x-FX0)/fdx-0.5, fj=(z-FZ0)/fdz-0.5, i=Math.max(0,Math.min(FW-2,Math.floor(fi))), j=Math.max(0,Math.min(FH-2,Math.floor(fj)));
+  const u=Math.max(0,Math.min(1,fi-i)), v=Math.max(0,Math.min(1,fj-j)), A=floorArr;
+  return (A[j*FW+i]*(1-u)+A[j*FW+i+1]*u)*(1-v)+(A[(j+1)*FW+i]*(1-u)+A[(j+1)*FW+i+1]*u)*v;
+}
+
+// ---------- sky ----------
+const sky=new THREE.Mesh(new THREE.SphereGeometry(7000,32,16),new THREE.ShaderMaterial({
+  uniforms:U,side:THREE.BackSide,depthWrite:false,
+  vertexShader:`varying vec3 vD; void main(){ vD=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+  fragmentShader:common+`varying vec3 vD; void main(){
+    vec3 d=normalize(vD); vec3 c=clouds(skyCol(d),d);
+    if(uNight>0.02 && d.y>0.0){ vec3 a=d*170.0, ip=floor(a), fp=fract(a)-0.5; float r=hash(ip.xy+ip.z*17.3); vec2 o=vec2(hash(ip.yz+3.1),hash(ip.zx+7.7))-0.5;   // stars
+      float st=step(0.968,r)*smoothstep(0.16,0.0,length(fp-vec3(o*0.6,0.0)))*(0.35+0.65*hash(ip.xz+1.7))*(0.8+0.2*sin(uTime*2.0+r*900.0));
+      float cl=smoothstep(0.02,0.14,clouds(vec3(0.0),d).b); c+=vec3(0.85,0.90,1.0)*st*uNight*uNight*smoothstep(0.02,0.25,d.y)*(1.0-uCloud)*(1.0-cl); }
+    gl_FragColor=vec4(c,1.0);}`
+}));
+scene.add(sky);
+
+// ---------- waves ----------
+const NW=8, dirsDeg=[80,96,64,110,72,88,56,102],   // waves from the west-north-west
+      lenF=[1,0.78,0.63,0.5,0.4,0.31,0.24,0.18], ampF=[0.42,0.24,0.18,0.13,0.1,0.07,0.05,0.03], phases=[0,1.7,4.1,2.6,5.3,0.9,3.3,4.7];
+const nl=(v,d)=>v.toFixed(d).replace('.',',');
+var SKY={min:720,alt:20};   // hour of the day (minutes) and height of the sun (degrees)
+let CLOUD=0, STORM=0, RUF=2;   // RUF: run-up factor on the slope (from the surf similarity parameter)
+const WIND=new V(Math.sin(80*Math.PI/180),0,Math.cos(80*Math.PI/180));   // wind blows with the waves (live: measured direction on the Zuidpier)
+const WIND0=WIND.clone();
+const waveA=[...Array(NW)].map(()=>new THREE.Vector4()), waveB=[...Array(NW)].map(()=>new THREE.Vector4());
+U.uA={value:waveA}; U.uB={value:waveB};   // shared, so the pier surfaces can evaluate the waves for run-up
+const W=[];
+function kFromOmega(w,h){ let k=w*w/g; for(let i=0;i<40;i++){ k=w*w/(g*Math.tanh(k*h)); } return k; }
+function rebuildWaves(){
+  const w0=2*Math.PI/S.te, k0=kFromOmega(w0,S.h);
+  W.length=0;
+  const c=Math.max(0,Math.min(1,(S.hs-1)/3)); CLOUD=c*c*(3-2*c); STORM=S.hs>=4?Math.min(1,0.35+(S.hs-4)/2*0.65):0;
+  U.uCloud.value=CLOUD; U.uStorm.value=STORM; updateStreak(); U.uFogD.value=0.00022+0.0006*STORM;
+  setLamps();
+  for(let i=0;i<NW;i++){
+    const k=k0/lenF[i], w=Math.sqrt(g*k*Math.tanh(k*S.h)), A=S.hs/2*ampF[i];
+    const a=dirsDeg[i]*Math.PI/180, dx=Math.sin(a), dz=Math.cos(a);
+    const Q=Math.min((0.55+0.3*STORM)/(k*A*NW+1e-6),1.0);
+    W.push({dx,dz,k,w,A,Q,ph:phases[i]});
+    waveA[i].set(dx,dz,k,A); waveB[i].set(w,Q,phases[i],0);
+  }
+  U.uSumA.value=S.hs/2*ampF.reduce((a,b)=>a+b,0);
+  U.uShelter.value=Math.min(1,HS_HARBOUR/Math.max(S.hs,0.01)); U.uHs.value=S.hs; U.uTide.value=S.T;
+  { const L0=g*S.te*S.te/(2*Math.PI), xi=S.s/Math.sqrt(S.hs/L0); RUF=S.s>5?1.8:Math.max(1.2,Math.min(2.6,0.9*xi)); U.uRunF.value=RUF; U.uAmp.value=1+AMPK*Math.max(0,1-S.hs/1.5); }
+}
+function eta(x,z,t){ let y=0; for(const v of W){ y+=v.A*Math.sin(v.k*(v.dx*x+v.dz*z)-v.w*t+v.ph);} return y*shelterAt(x,z); }
+function etaDot(x,z,t){ let y=0; for(const v of W){ y-=v.A*v.w*Math.cos(v.k*(v.dx*x+v.dz*z)-v.w*t+v.ph);} return y*shelterAt(x,z); }
+
+// water: one grid, dense near the camera and coarse far out; it follows the camera in whole cells
+const WN=380, WSIZE=6000, WC=0.064, DXW=WSIZE*WC*2/WN;
+const wGeo=new THREE.PlaneGeometry(2,2,WN,WN); wGeo.rotateX(-Math.PI/2);
+{ const pa=wGeo.attributes.position, F=u=>WSIZE*(WC*u+(1-WC)*u*u*u); for(let i=0;i<pa.count;i++){ pa.setX(i,F(pa.getX(i))); pa.setZ(i,F(pa.getZ(i))); } }
+const waterU=Object.assign({},U);
+const water=new THREE.Mesh(wGeo,new THREE.ShaderMaterial({
+  uniforms:waterU, side:THREE.DoubleSide, transparent:true,
+  vertexShader:`uniform float uTime; uniform vec4 uA[8]; uniform vec4 uB[8]; uniform sampler2D uFloor; uniform vec4 uFloorRect; uniform float uShelter; uniform float uTide;
+  varying vec3 vPos; varying vec3 vN; varying float vCrest;
+  void main(){
+    vec3 p=(modelMatrix*vec4(position,1.0)).xyz; vec3 q=p; vec3 tx=vec3(1,0,0), tz=vec3(0,0,1); float cr=0.0;
+    float msk=texture2D(uFloor,(p.xz-uFloorRect.xy)*uFloorRect.zw).g;
+    float fade=(1.0-smoothstep(300.0,1100.0,length(p.xz-cameraPosition.xz)))*mix(1.0,uShelter,msk);
+    for(int i=0;i<8;i++){
+      vec2 d=uA[i].xy; float k=uA[i].z, A=uA[i].w*fade, w=uB[i].x, Q=uB[i].y, ph=uB[i].z;
+      float f=k*dot(d,p.xz)-w*uTime+ph; float c=cos(f), s=sin(f);
+      q.x+=Q*A*d.x*c; q.z+=Q*A*d.y*c; q.y+=A*s;
+      tx+=vec3(-Q*A*d.x*d.x*k*s, A*d.x*k*c, -Q*A*d.x*d.y*k*s);
+      tz+=vec3(-Q*A*d.x*d.y*k*s, A*d.y*k*c, -Q*A*d.y*d.y*k*s);
+      cr+=A*s;
+    }
+    vN=normalize(cross(tz,tx)); vCrest=cr; vPos=q;
+    gl_Position=projectionMatrix*viewMatrix*vec4(q,1.0);
+  }`,
+  fragmentShader:common+`uniform vec2 uWind; uniform float uStreak; uniform float uSumA; uniform vec2 uSiteO; uniform vec2 uSX; uniform vec2 uSZ; uniform vec4 uDr[5];
+  varying vec3 vPos; varying vec3 vN; varying float vCrest;
+  const float XHALF=${f(XH)}, TWID=${f(TW)}, PITCH=${f(SPACING)}, TDEP=${f(TD)}, RD=${f(R_DRUM)}, LD=${f(L_DRUM)}, CRST=${f(CREST)};
+  void main(){
+    vec3 V=normalize(cameraPosition-vPos); float dist=length(cameraPosition-vPos);
+    vec2 wd=normalize(uWind), wq=vec2(dot(vPos.xz,wd),dot(vPos.xz,vec2(-wd.y,wd.x)));
+    // wind ripples: three scales of a moving normal map, on top of the real waves
+    vec4 d1=texture2D(uDet,wq*0.21-vec2(uTime*0.10,0.0)), d2=texture2D(uDet,wq.yx*vec2(0.083,0.071)+vec2(uTime*0.012,-uTime*0.045)), d3=texture2D(uDet,wq*0.017-vec2(uTime*0.012,uTime*0.004));
+    vec2 rp=(d1.rg-0.5)*0.9+(d2.gr-0.5)*0.8+(d3.rg-0.5)*0.7;
+    float gust=0.65+0.7*vnoise(vPos.xz*0.012+uTime*0.03);
+    rp*=(0.52+0.30*uHs/6.0)*gust; vec2 rw=wd*rp.x+vec2(-wd.y,wd.x)*rp.y;
+    vec3 N=normalize(normalize(vN)+vec3(rw.x,0.0,rw.y)*(gl_FrontFacing?1.0:-1.0));
+    float depth=vPos.y-floorY(vPos.xz);
+    float sh=mix(shadowAt(vPos+vec3(0.0,0.05,0.0)),1.0,uCloud);
+    float nz=vnoise(vPos.xz*0.9+vec2(uTime*0.3,uTime*0.5))*0.6+vnoise(vPos.xz*3.1-uTime*0.4)*0.4;
+    float lace=texture2D(uDet,vPos.xz*0.16+rw*0.25+vec2(uTime*0.008,-uTime*0.011)).a*0.55+texture2D(uDet,vPos.zx*0.37-rw*0.2).a*0.45;
+    float cr=vCrest/max(uSumA,0.01);
+    // ---- WEC site: exact water depth above the sloping troughs, and foam around every drum ----
+    vec2 q=vPos.xz-uSiteO; float lx=dot(q,uSX), lz=dot(q,uSZ), ln=sqrt(1.0+uSlope*uSlope);
+    float inS=step(abs(lx),XHALF)*step(uSlope,5.0)*step(lz,CRST/uSlope+1.0), cov=0.0, alpha=1.0, ef=1.0;   // ef: 0 at the very edge of the water, 1 a little further in
+    if(inS>0.5){ float cx=abs(fract(lx/PITCH+0.5)-0.5)*PITCH, tr=step(cx,TWID*0.5)*step(abs(lx),PITCH*2.5);
+      float dp=(vPos.y-uSlope*lz)/ln+tr*TDEP;          // water layer measured square to the slope
+      depth=mix(max(dp-tr*TDEP,0.0)*1.6+0.5,max(depth,0.5),smoothstep(0.6,3.2,dp-tr*TDEP));   // blends into the open water without an edge
+      cov=max(cov,(1.0-smoothstep(0.0,0.8+1.0*uStorm,dp))*0.70+(1.0-smoothstep(0.0,1.8+2.6*uStorm,dp))*(0.22+0.38*uStorm)*nz);
+      { float dv=max((dp-tr*TDEP)*ln,0.0), ew=max(uStorm,smoothstep(XHALF-4.0,XHALF,abs(lx)));   // same shore foam as beside the site, so no seam
+        cov=max(cov,ew*(1.0-smoothstep(0.0,mix(1.8+3.0*uStorm,0.7,smoothstep(150.0,900.0,dist)),dv))*(0.45+0.6*nz)*mix(1.0,0.8,smoothstep(150.0,900.0,dist))); }
+      alpha=smoothstep(-0.02,1.15,dp); ef=smoothstep(0.0,0.38,dp); }
+    else cov=max(cov,(1.0-smoothstep(0.0,mix(1.8+3.0*uStorm,0.7,smoothstep(150.0,900.0,dist)),depth))*(0.45+0.6*nz)*mix(1.0,0.8,smoothstep(150.0,900.0,dist)));
+    for(int i=0;i<5;i++){ vec4 D=uDr[i]; vec2 e=vPos.xz-D.xy; float a=abs(dot(e,uSX)); if(a>LD) continue; float b2=dot(e,uSZ), hy=vPos.y-D.z;
+      float hw=sqrt(max(RD*RD-hy*hy,0.0)), inD=step(-RD,hy)*(1.0-smoothstep(RD+0.1,RD+1.3,hy));
+      float ds=length(max(vec2(a-LD*0.5,abs(b2)-hw),0.0));
+      if(inD>0.0 && hy<RD) ef=min(ef,mix(0.30,1.0,smoothstep(0.0,0.30,ds)));   // the water thins out against the drum
+      float churn=clamp(D.w,0.0,1.0); cov=max(cov,inD*((0.35+0.65*churn)*exp(-ds/(0.22+0.75*churn))*(1.0-smoothstep(RD-0.12,RD+0.10,hy))+0.4*churn*exp(-ds*0.55)*nz)); }
+    float covS=cov; cov=0.0;   // foam at the drums, walls and blocks
+    float crest=smoothstep(0.55-0.3*uStorm,1.0-0.35*uStorm,cr);
+    cov=max(cov,crest*smoothstep(0.45-0.25*uStorm,0.8-0.3*uStorm,nz)*0.95);
+    cov=max(cov,uStorm*(0.30+0.62*smoothstep(-0.25,0.45,cr))*smoothstep(0.20,0.75,vnoise(vPos.xz*0.11+uTime*0.05)*0.6+nz*0.4));
+    vec2 sw=vec2(wq.x*0.045-uTime*0.35,wq.y+3.0*vnoise(vPos.xz*0.045)+1.2*vnoise(vPos.xz*0.16));   // wandering wind streaks, not straight beams
+    float streak=vnoise(vec2(sw.x,sw.y*0.45))*0.55+vnoise(vec2(sw.x*2.3,sw.y*1.1))*0.45;
+    float covO=clamp(cov,0.0,1.0), tex=smoothstep(0.30,1.0,lace);
+    float foam=pow(covO,1.4)*(0.10+0.50*tex+0.10*nz)*(0.85+1.1*uStorm) + uStreak*0.42*smoothstep(0.55,0.92,streak)*(0.35+0.65*smoothstep(-0.2,0.6,cr))*(0.25+0.75*tex);
+    float soft=pow(clamp(covS,0.0,1.0),1.5)*(0.10+0.52*tex+0.10*nz); foam=clamp(max(foam*ef,soft*(0.88+1.0*uStorm)*mix(0.22,1.0,ef)),0.0,1.0);
+    float milk=clamp(max(covO*0.8,covS),0.0,1.0); milk=milk*milk*(0.35+0.30*nz)*(1.0+0.7*uStorm)*mix(0.4,1.0,ef);   // air bubbles in the water around the foam
+    // North Sea water: green-grey, lighter where shallow and where the sun shines through a crest
+    vec3 deep=mix(vec3(0.045,0.155,0.180),vec3(0.085,0.125,0.135),uCloud), shal=mix(vec3(0.20,0.40,0.36),vec3(0.20,0.27,0.26),uCloud);
+    vec3 body=mix(deep,shal,exp(-max(depth,0.0)*0.42));
+    float thru=pow(max(dot(-V,normalize(vec3(uSun.x,0.12,uSun.z))),0.0),3.0);
+    body+=vec3(0.02,0.11,0.09)*smoothstep(-0.1,0.9,cr)*(0.45+1.3*thru)*(1.0-0.6*uCloud);
+    body+=vec3(0.03,0.05,0.045)*(vnoise(vPos.xz*0.03)-0.5);
+    body=mix(body,mix(vec3(0.42,0.60,0.58),vec3(0.34,0.41,0.41),uCloud),milk);
+    body*=mix(0.62,1.0,sh)*lit(0.65,0.35);
+    { float tl=dot(N.xz,normalize(uSun.xz))*0.9+dot(N.xz,normalize(V.xz+vec2(1e-4)))*0.5; body*=clamp(1.0+tl*1.9*(1.0-0.45*uCloud),0.55,1.9); }   // ripple faces: lighter towards the light, darker away
+    vec3 col;
+    if(gl_FrontFacing){
+      vec3 R=reflect(-V,N); R.y=abs(R.y);
+      float ndv=max(dot(N,V),0.0), fr=0.035+0.965*pow(1.0-ndv,4.4); fr*=mix(1.0,0.72,smoothstep(30.0,400.0,dist));
+      vec3 env=clouds(skyCol(R),R);
+      // the pier mirrored in the water close to it
+      float rz=dot(R.xz,uSZ); if(rz>0.02 && lz<0.0){ float tt=(uSlope*lz-vPos.y)/min(R.y-uSlope*rz,-0.001), hy=vPos.y+R.y*tt;
+        env=mix(env,vec3(0.36,0.37,0.36)*mix(1.0,0.7,uCloud)*mix(1.0,0.28,uNight),(1.0-smoothstep(CRST-0.4,CRST+0.8,hy))*(1.0-smoothstep(50.0,130.0,abs(lx)))*step(0.0,tt)); }
+      col=mix(body,env,fr);
+      float sp=max(dot(R,uSun),0.0);
+      col+=mix(mix(vec3(1.0,0.93,0.80),vec3(1.0,0.62,0.32),uDusk),vec3(0.86,0.94,1.0),uNight)*mix(vec3(1.0),vec3(0.30,0.38,0.52),uNight)*uDir*(pow(sp,mix(700.0,260.0,uNight))*mix(3.2,1.7,uNight)+pow(sp,60.0)*mix(0.10,0.16,uNight))*(1.0-uCloud)*sh*exp(-dist*0.0012);
+      alpha=max(alpha,fr*ef);
+    } else {
+      float c=max(dot(-N,V),0.0);
+      col=mix(vec3(0.06,0.30,0.33), vec3(0.55,0.75,0.75), pow(c,6.0))*mix(1.0,0.20,uNight); alpha=1.0;
+    }
+    body*=1.0; vec3 fc=mix(vec3(0.70,0.77,0.80),vec3(0.96,0.97,0.96),sh)*lit(0.55,0.45)*mix(1.0,0.78,uCloud)*(0.90+0.14*lace);
+    fc=mix(fc,fc*vec3(0.80,0.90,0.90),1.0-foam);   // thin foam takes the colour of the water
+    col=mix(col,fc,foam*0.92); alpha=max(alpha*mix(0.35,1.0,ef),foam);
+    gl_FragColor=vec4(applyFog(col,vPos),alpha);
+  }`
+}));
+water.frustumCulled=false;
+scene.add(water);
+
+// ---------- seabed and beach ----------
+const sandMat=new THREE.ShaderMaterial({uniforms:U,
+  vertexShader:`varying vec3 vPos; void main(){ vec4 wp=modelMatrix*vec4(position,1.0); vPos=wp.xyz; gl_Position=projectionMatrix*viewMatrix*wp;}`,
+  fragmentShader:common+`varying vec3 vPos; void main(){
+    float r=sin(vPos.z*2.2+vnoise(vPos.xz*0.4)*4.0)*0.5+0.5;
+    vec3 c=mix(vec3(0.52,0.47,0.36),vec3(0.64,0.58,0.45),r*0.6+vnoise(vPos.xz*2.0)*0.4);
+    if(vPos.y<0.0){
+      vec2 p=vPos.xz*0.45; float ca=0.0;
+      for(int i=0;i<2;i++){ ca+=abs(sin(p.x+uTime*0.9+vnoise(p*1.3+uTime*0.2)*4.0)*sin(p.y-uTime*0.7+vnoise(p+3.0)*4.0)); p*=1.9; }
+      c*=(0.55+0.5*pow(1.0-clamp(ca*0.5,0.0,1.0),4.0)*1.6)*0.9;
+    } else {
+      c=mix(vec3(0.80,0.74,0.60),vec3(0.86,0.81,0.68),vnoise(vPos.xz*0.7))*mix(0.85,1.0,smoothstep(0.0,0.6,vPos.y));
+      c=mix(c,vec3(0.55,0.62,0.40),smoothstep(4.5,6.0,vPos.y)*0.8);
+    }
+    gl_FragColor=vec4(applyFog(c*lit(0.6,0.4),vPos),1.0);
+  }`});
+const bed=new THREE.Mesh(new THREE.PlaneGeometry(16000,16000).rotateX(-Math.PI/2),sandMat); bed.position.y=-HMAX; scene.add(bed);
+const TX0=M(-1700,0).x, TX1=M(3400,0).x, TZ0=M(0,-1500).z, TZ1=M(0,3000).z;
+const terrGeo=new THREE.PlaneGeometry(TX1-TX0,TZ1-TZ0,Math.round((TX1-TX0)/20),Math.round((TZ1-TZ0)/20));
+terrGeo.rotateX(-Math.PI/2); terrGeo.translate((TX0+TX1)/2,0,(TZ0+TZ1)/2);
+{ const pa=terrGeo.attributes.position; for(let i=0;i<pa.count;i++){ const x=pa.getX(i), z=pa.getZ(i); pa.setY(i,groundAt(x,z)); } terrGeo.computeBoundingSphere(); }
+const terrain=new THREE.Mesh(terrGeo,sandMat); scene.add(terrain);
+function buildTerrain(){}
+
+// ---------- materials for the pier ----------
+function quadsGeo(quads,uvs){
+  const p=[], u=[];
+  quads.forEach((q,i)=>{ const [a,b,c,d]=q; p.push(...a,...b,...c,...a,...c,...d);
+    if(uvs){ const [ua,ub,uc,ud]=uvs[i]; u.push(...ua,...ub,...uc,...ua,...uc,...ud); } });
+  const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.Float32BufferAttribute(p,3));
+  if(uvs) geo.setAttribute('uv',new THREE.Float32BufferAttribute(u,2));
+  geo.computeVertexNormals();   // lit materials (road, markings) need normals; without them some GPUs render them white
+  return geo;
+}
+const wetCode=`
+    float y=vPos.y; vec2 gq=abs(n.y)>0.75?vPos.xz:(abs(n.x)>abs(n.z)?vPos.zy:vPos.xy);
+    float g1=texture2D(uGr,gq*0.9).g, g0=texture2D(uGr,gq*0.11).r, pit=texture2D(uGr,gq*0.7).b, g3=texture2D(uGr,vec2(gq.x*0.35,gq.y*0.045)).r;
+    c*=(0.80+0.40*g1)*(0.82+0.36*g0); c=mix(c,c*0.55,pit*0.7);
+    c=mix(c,c*vec3(0.70,0.67,0.61),smoothstep(0.52,0.80,g3)*0.55*(1.0-smoothstep(0.75,0.95,abs(n.y))));      // streaks where rain runs down
+    float alg=smoothstep(1.7,0.5,y+(g0-0.5)*1.6)*smoothstep(-1.6,0.0,y), mus=smoothstep(0.25,-0.7,y+(g0-0.5)*1.2);
+    c=mix(c,mix(vec3(0.20,0.27,0.10),vec3(0.31,0.38,0.15),g1)*0.95,alg*smoothstep(0.30,0.66,g0*0.75+g1*0.25)*0.80);   // green weed in the tidal zone
+    c=mix(c,vec3(0.10,0.105,0.09)*(0.6+0.9*g1),mus*0.75);                                                       // mussels and dark growth below
+    c*=mix(1.0,0.72,1.0-smoothstep(-0.4,1.2,y));`;
+const concFrag=common+`uniform vec3 uBase; uniform vec2 uSiteO; uniform vec2 uSX; uniform vec2 uSZ; varying vec3 vPos; varying float vShade; varying vec3 vLoc;
+  void main(){
+    vec3 n=normalize(cross(dFdx(vPos),dFdy(vPos))); if(dot(n,cameraPosition-vPos)<0.0) n=-n;
+    vec3 n0=n; { vec2 bq=abs(n.y)>0.75?vPos.xz:(abs(n.x)>abs(n.z)?vPos.zy:vPos.xy);   // relief of the surface
+      float hh=texture2D(uGr,bq*0.9).g*0.010+texture2D(uGr,bq*0.23).r*0.05-texture2D(uGr,bq*0.7).b*0.014; vec3 sx=dFdx(vPos), sy=dFdy(vPos), r1=cross(sy,n), r2=cross(n,sx); float dt=dot(sx,r1);
+      vec3 gr=sign(dt)*(dFdx(hh)*r1+dFdy(hh)*r2); gr*=min(1.0,0.22*abs(dt)/max(length(gr),1e-9)); n=normalize(abs(dt)*n-gr*(1.0-smoothstep(7.0,24.0,length(vPos-cameraPosition)))); }
+    vec3 c=uBase*vShade;
+    vec3 el=abs(vLoc); float ew=max(min(max(el.x,el.y),max(el.y,el.z)),min(max(el.x,el.z),max(el.y,el.z))); c*=mix(1.0,1.16,smoothstep(0.44,0.485,ew)*step(0.01,el.x+el.y+el.z));   // worn, lighter edges
+    if(el.x+el.y+el.z<0.01){ vec2 sq=vPos.xz-uSiteO; float al=dot(sq,uSZ)*sqrt(1.0+uSlope*uSlope), jd=abs(fract(al/2.4)-0.5)*2.4; float fw=fwidth(al)*0.7;
+      c*=mix(1.0,0.50,(1.0-smoothstep(0.012,0.012+fw+0.006,1.2-jd))*0.9*(1.0-smoothstep(0.02,0.15,fw)));   // casting joints every 2.4 m
+      c*=1.0+0.08*(hash(vec2(floor(al/2.4+0.0),floor(dot(sq,uSX)/3.16)))-0.5); }
+    ${wetCode}
+    c=runup(c,vPos);
+    float sh=mix(shadowAt(vPos+n0*0.16),0.5,uCloud);
+    vec3 dif=lit(0.37+0.13*n.y,max(dot(n,uSun),0.0)*0.80*sh);
+    n=normalize(mix(n,n0,0.8));   // the wet film is smooth: no glittering dots
+    vec3 V=normalize(cameraPosition-vPos); float e2=etaAt(vPos.xz)*uAmp, wt=1.0-smoothstep(0.0,0.6+0.25*uHs,vPos.y-uTide-max(e2,0.0)*0.8-0.25*uHs);
+    vec3 cw=c*dif*(1.0+0.5*uUnder); vec3 R=reflect(-V,n); R.y=abs(R.y);
+    cw=mix(cw,skyCol(R),(1.0-uUnder)*wt*(0.05+0.55*pow(1.0-max(dot(n,V),0.0),4.0)));
+    cw+=vec3(1.0,0.9,0.75)*pow(max(dot(normalize(uSun+V),n),0.0),50.0)*0.30*wt*sh*(1.0-uCloud)*uDir*mix(1.0,0.4,uNight);
+    gl_FragColor=vec4(applyFog(cw,vPos),1.0);
+  }`;
+function concMat(hex){
+  return new THREE.ShaderMaterial({uniforms:Object.assign({uBase:{value:new THREE.Color(hex)}},U),side:THREE.DoubleSide,extensions:{derivatives:true},
+    vertexShader:`varying vec3 vPos; varying float vShade; varying vec3 vLoc; void main(){ vec4 wp=modelMatrix*vec4(position,1.0); vPos=wp.xyz; vShade=1.0; vLoc=vec3(0.0); gl_Position=projectionMatrix*viewMatrix*wp;}`,
+    fragmentShader:concFrag});
+}
+const troughMat=concMat(0xa7aaa6), capMat=concMat(0xb4b2aa);
+// armour pattern for the slopes seen from afar (3D blocks cover it near the WECs and the head)
+const armourMat=new THREE.ShaderMaterial({uniforms:U,side:THREE.DoubleSide,extensions:{derivatives:true},
+  vertexShader:`varying vec3 vPos; varying vec2 vUv; void main(){ vUv=uv; vec4 wp=modelMatrix*vec4(position,1.0); vPos=wp.xyz; gl_Position=projectionMatrix*viewMatrix*wp;}`,
+  fragmentShader:common+`varying vec3 vPos; varying vec2 vUv; void main(){
+    vec3 n=normalize(cross(dFdx(vPos),dFdy(vPos))); if(dot(n,cameraPosition-vPos)<0.0) n=-n;
+    vec2 b=vec2(vUv.x/0.8, vUv.y/0.77); float row=floor(b.y); b.x+=mod(row,2.0)*0.5;
+    vec2 cell=floor(b), fr=fract(b); float hs=hash(cell);
+    float edge=smoothstep(0.0,0.08,fr.x)*smoothstep(1.0,0.92,fr.x)*smoothstep(0.0,0.1,fr.y)*smoothstep(1.0,0.9,fr.y);
+    vec3 c=vec3(0.80,0.81,0.78)*(0.82+0.28*hs)*mix(0.45,1.0,edge);
+    ${wetCode}
+    c=runup(c,vPos);
+    float sh=mix(shadowAt(vPos+n*0.07),0.5,uCloud);
+    vec3 dif=lit(0.37+0.13*n.y,max(dot(n,uSun),0.0)*0.80*sh);
+    gl_FragColor=vec4(applyFog(c*dif,vPos),1.0);
+  }`});
+const instMat=hex=>new THREE.ShaderMaterial({side:THREE.DoubleSide,uniforms:Object.assign({uBase:{value:new THREE.Color(hex)}},U),extensions:{derivatives:true},
+  vertexShader:`attribute float aShade; varying vec3 vPos; varying float vShade; varying vec3 vLoc;
+  void main(){ vec4 wp=modelMatrix*instanceMatrix*vec4(position,1.0); vPos=wp.xyz; vShade=aShade; vLoc=position; gl_Position=projectionMatrix*viewMatrix*wp;}`,
+  fragmentShader:concFrag});
+const blockMat=instMat(0xd6d8d4), kerbMat=instMat(0xbab7ae);
+const lamPatch=sh=>{ for(const k of ['uShS','uShD','uShMS','uShMD','uCloud','uDir']) sh.uniforms[k]=U[k];
+  sh.vertexShader='varying vec3 vWP;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n vWP=(modelMatrix*vec4(transformed,1.0)).xyz;');
+  sh.fragmentShader='varying vec3 vWP; uniform float uCloud; uniform float uDir;\n'+SHGL+sh.fragmentShader.replace('#include <fog_fragment>','gl_FragColor.rgb*=mix(1.0,0.52,(1.0-shadowAt(vWP+vec3(0.0,'+(LOW?'0.16':'0.07')+',0.0)))*(1.0-uCloud)*uDir);\n#include <fog_fragment>'); };
+const lam=(c,o)=>{ const m=new THREE.MeshLambertMaterial(Object.assign({color:c,side:THREE.DoubleSide},o||{})); m.onBeforeCompile=lamPatch; return m; };
+// painted steel for the drums: true house-style colours in the sun, a gloss coat with sky reflection, wet after a dive
+function paintMat(map,col){ const wet={value:0}, c=new THREE.Color(col===undefined?0xffffff:col);
+  const m=new THREE.ShaderMaterial({uniforms:Object.assign({uMap:{value:map||null},uCol:{value:c},uWet:wet},U),
+    vertexShader:`varying vec3 vPos; varying vec3 vNr; varying vec2 vUv; void main(){ vUv=uv; vec4 wp=modelMatrix*vec4(position,1.0); vPos=wp.xyz; vNr=normalize(mat3(modelMatrix)*normal); gl_Position=projectionMatrix*viewMatrix*wp; }`,
+    fragmentShader:common+`uniform sampler2D uMap; uniform vec3 uCol; uniform float uWet; varying vec3 vPos; varying vec3 vNr; varying vec2 vUv; void main(){
+      vec3 n=normalize(vNr), V=normalize(cameraPosition-vPos); vec3 c=uCol; ${map?'c*=texture2D(uMap,vUv).rgb;':''}
+      float sh=uUnder>0.5?0.85:mix(shadowAt(vPos+n*0.05),0.5,uCloud), sun=max(dot(n,uSun),0.0)*sh;
+      float run=vnoise(vec2(vUv.y*60.0,vPos.y*1.5+uTime*0.8));   // water film running off
+      float w=uWet*(0.75+0.25*run);
+      vec3 col=c*lit(0.50+0.13*n.y,0.62*sun*(1.0-0.3*uCloud))*mix(1.0,0.86,w);
+      vec3 R=reflect(-V,n); vec3 env=R.y>0.0?clouds(skyCol(R),R):mix(skyCol(vec3(R.x,0.02,R.z)),vec3(0.10,0.22,0.24)*mix(1.0,0.2,uNight),smoothstep(0.0,0.25,-R.y));
+      float fr=0.04+0.96*pow(1.0-max(dot(n,V),0.0),5.0);
+      col=mix(col,env,fr*mix(0.45,0.85,w)*(1.0-uUnder));
+      float sp=max(dot(normalize(uSun+V),n),0.0);
+      col+=vec3(1.0,0.95,0.85)*(pow(sp,90.0)*0.22+pow(sp,500.0)*0.8*w)*sh*(1.0-uCloud)*uDir*mix(1.0,0.4,uNight);
+      gl_FragColor=vec4(applyFog(col,vPos),1.0); }`});
+  m.color=c; m.wet=wet; return m; }
+const roadMat=lam(0x45464a), vergeMat=roadMat, slabMat=lam(0x9c9b95), jointMat=lam(0x55575a,{polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),   // Zuidpier asphalt, Noordpier concrete slabs
+      lineMat=lam(0xe9ebe6,{polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+
+function chamferBox(w,h,d,b){   // box with bevelled edges
+  const P=[w/2,h/2,d/2], tri=[]; const v=(sx,sy,sz,ax)=>[sx*(P[0]-(ax===0?0:b)),sy*(P[1]-(ax===1?0:b)),sz*(P[2]-(ax===2?0:b))];
+  const quad=(a,b2,c,e)=>tri.push(...a,...b2,...c,...a,...c,...e), S2=[-1,1];
+  for(let ax=0;ax<3;ax++) for(const q of S2){ const f=(u,w2)=>{ const k=[0,0,0]; k[ax]=q; k[(ax+1)%3]=u; k[(ax+2)%3]=w2; return v(k[0],k[1],k[2],ax); }; quad(f(-1,-1),f(1,-1),f(1,1),f(-1,1)); }
+  for(let ax=0;ax<3;ax++) for(const p of S2) for(const q of S2){ const a1=(ax+1)%3,a2=(ax+2)%3, f=(t,fx)=>{ const k=[0,0,0]; k[ax]=t; k[a1]=p; k[a2]=q; return v(k[0],k[1],k[2],fx); }; quad(f(-1,a1),f(1,a1),f(1,a2),f(-1,a2)); }
+  for(const x of S2) for(const y of S2) for(const z of S2) tri.push(...v(x,y,z,0),...v(x,y,z,1),...v(x,y,z,2));
+  const g2=new THREE.BufferGeometry(); g2.setAttribute('position',new THREE.Float32BufferAttribute(tri,3)); g2.computeVertexNormals(); return g2; }
+let rand=1; const rnd=()=>{ rand=(rand*16807)%2147483647; return rand/2147483647; };
+const pierGroup=new THREE.Group(); scene.add(pierGroup);
+const troughGroup=new THREE.Group(); scene.add(troughGroup);
+let G={};
+
+function box(w,hh,d,col,x,y,z,grp){ const m=new THREE.Mesh(new THREE.BoxGeometry(w,hh,d),lam(col)); m.position.set(x,y+hh/2,z); grp.add(m); return m; }
+function galleryFrame(g,y,half,col){
+  const mat=lam(col);
+  for(const [x,z,w,d] of [[0,half,2*half,0.08],[0,-half,2*half,0.08],[half,0,0.08,2*half],[-half,0,0.08,2*half]])
+    for(const yy of [y+0.5,y+1.1]){ const m=new THREE.Mesh(new THREE.BoxGeometry(w,0.08,d),mat); m.position.set(x,yy,z); g.add(m); }
+  for(const [sx,sz] of [[1,1],[1,-1],[-1,1],[-1,-1]]){
+    const a=new V(sx*1.1,y-0.3,sz*1.1), b=new V(sx*half,y+0.5,sz*half), m=new THREE.Mesh(new THREE.BoxGeometry(0.07,a.distanceTo(b),0.07),mat);
+    m.position.copy(a).add(b).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(new V(0,1,0),b.clone().sub(a).normalize()); g.add(m);
+    const pst=new THREE.Mesh(new THREE.BoxGeometry(0.07,0.6,0.07),mat); pst.position.set(sx*half,y+0.8,sz*half); g.add(pst);
+  }
+}
+const lampGlow=[];
+function towerTex(main){   // painted bands with weathering: rust and dirt streaks, chips
+  const c=document.createElement('canvas'); c.width=1024; c.height=512; const x=c.getContext('2d'); let r=main.length*977+main.charCodeAt(2)*31; const R=()=>{ r=(r*16807)%2147483647; return r/2147483647; };
+  const H=9.4, Y=m=>512*(1-m/H), W='#e9e8e1', band=(a,b,col)=>{ x.fillStyle=col; x.fillRect(0,Y(b),1024,Y(a)-Y(b)+1); };
+  band(0,1.2,'#25292c'); band(1.2,2.5,main); band(2.5,3.8,W); band(3.8,5.1,main); band(5.1,6.4,W); band(6.4,7.7,main); band(7.7,9.4,W);
+  for(let k=0;k<260;k++){ const px=R()*1024, y0=R()<0.5?0:R()*420, l=20+R()*110, rust=R()<0.22, g=x.createLinearGradient(0,y0,0,y0+l), a=0.05+R()*0.13;
+    g.addColorStop(0,rust?`rgba(140,78,38,${a*1.7})`:`rgba(60,62,54,${a})`); g.addColorStop(1,'rgba(80,70,55,0)'); x.fillStyle=g; x.fillRect(px,y0,1+R()*(rust?4:9),l); }
+  for(let k=0;k<2600;k++){ x.fillStyle=R()<0.5?'rgba(255,255,255,0.07)':'rgba(30,30,28,0.08)'; const q=1+R()*3; x.fillRect(R()*1024,R()*512,q,q); }
+  for(let k=0;k<6;k++){ x.fillStyle='rgba(25,28,28,0.16)'; x.fillRect(Math.round(k*1024/6)-1,0,3,512); }
+  const g2=x.createLinearGradient(0,512,0,400); g2.addColorStop(0,'rgba(52,66,38,0.45)'); g2.addColorStop(1,'rgba(52,66,38,0)'); x.fillStyle=g2; x.fillRect(0,400,1024,112);
+  const t=new THREE.CanvasTexture(c); t.anisotropy=8; return t;
+}
+let solarT=null; function solarTex(){ if(solarT) return solarT; const c=document.createElement('canvas'); c.width=64; c.height=96; const x=c.getContext('2d'); x.fillStyle='#cfd4d4'; x.fillRect(0,0,64,96); x.fillStyle='#18243a'; x.fillRect(5,5,54,86);
+  x.strokeStyle='#8494a8'; x.lineWidth=1.2; for(let k=1;k<4;k++){ x.beginPath(); x.moveTo(5+k*13.5,5); x.lineTo(5+k*13.5,91); x.stroke(); } for(let k=1;k<6;k++){ x.beginPath(); x.moveTo(5,5+k*14.3); x.lineTo(59,5+k*14.3); x.stroke(); } return solarT=new THREE.CanvasTexture(c); }
+function harbourLight(main,hex,glowCol,side){
+  const g=new THREE.Group(), RT=1.85, HT=9.4, add=(geo,mat,x,y,z)=>{ const m=new THREE.Mesh(geo,mat); m.position.set(x||0,y||0,z||0); g.add(m); return m; };
+  const hexa=(r0,r1,h,mat,y)=>add(new THREE.CylinderGeometry(r1,r0,h,6,1),mat,0,y+h/2,0);
+  const bar=(a,b,w,mat)=>{ const m=add(new THREE.BoxGeometry(w,a.distanceTo(b),w),mat); m.position.copy(a).add(b).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(new V(0,1,0),b.clone().sub(a).normalize()); };
+  const paint=lam(hex), white=lam(0xe9e8e1), steel=lam(0xb4b9ba), P=(k,r,y)=>new V(Math.sin(k*Math.PI/3)*r,y,Math.cos(k*Math.PI/3)*r);
+  { const tw=new THREE.CylinderGeometry(RT,RT,HT,6,1,true).toNonIndexed(); tw.computeVertexNormals(); add(tw,lam(0xffffff,{map:towerTex(main)}),0,HT/2,0); }
+  hexa(RT+0.05,RT+0.05,0.14,white,HT);
+  // lantern: painted foot, glass with crossed bars, painted roof
+  hexa(1.22,1.22,0.55,paint,HT+0.14);
+  const gy=HT+0.69, gh=1.25; add(new THREE.CylinderGeometry(1.08,1.08,gh,6,1,true),new THREE.MeshPhongMaterial({color:0xbfd3da,specular:0xffffff,shininess:120,transparent:true,opacity:0.28,side:THREE.DoubleSide,depthWrite:false}),0,gy+gh/2,0);
+  for(let k=0;k<6;k++){ bar(P(k,1.16,gy),P(k,1.16,gy+gh),0.09,steel); bar(P(k,1.16,gy),P(k+1,1.16,gy+gh),0.05,steel); bar(P(k+1,1.16,gy),P(k,1.16,gy+gh),0.05,steel); }
+  hexa(1.32,1.26,0.75,paint,gy+gh); hexa(1.1,0.2,0.12,paint,gy+gh+0.75);
+  add(new THREE.CylinderGeometry(0.2,0.2,0.55,12),new THREE.MeshBasicMaterial({color:glowCol}),0,gy+0.55,0);
+  // gallery railing that leans outwards, with mesh between the bars
+  const y0=HT+0.1, y1=HT+1.35, r0=1.75, r1=3.1, mesh=new THREE.MeshLambertMaterial({color:0xaab0b2,transparent:true,opacity:0.30,side:THREE.DoubleSide,depthWrite:false}), q=[];
+  for(let k=0;k<6;k++){ const a=P(k,r0,y0),b=P(k+1,r0,y0),c=P(k+1,r1,y1),d=P(k,r1,y1);
+    bar(a,d,0.09,steel); bar(d,c,0.09,steel); bar(a,b,0.07,steel); bar(a.clone().lerp(d,0.5),b.clone().lerp(c,0.5),0.05,steel);
+    for(const f of [0.33,0.67]) bar(a.clone().lerp(b,f),d.clone().lerp(c,f),0.06,steel);
+    q.push(...a.toArray(),...b.toArray(),...c.toArray(),...a.toArray(),...c.toArray(),...d.toArray()); }
+  const mg=new THREE.BufferGeometry(); mg.setAttribute('position',new THREE.Float32BufferAttribute(q,3)); mg.computeVertexNormals(); g.add(new THREE.Mesh(mg,mesh));
+  hexa(1.75,1.75,0.05,steel,HT+0.12);
+  // eight solar panels on one face
+  { const an=side*Math.PI/2, ap=RT*Math.cos(Math.PI/6)+0.05, sm=lam(0xffffff,{map:solarTex()});
+    for(let r=0;r<4;r++) for(let c=0;c<2;c++){ const m=add(new THREE.PlaneGeometry(0.62,0.92),sm,Math.sin(an)*ap,4.45+r*1.02,(c?0.38:-0.38)); m.rotation.y=an; } }
+  // glow of the lamp
+  { const c=document.createElement('canvas'); c.width=c.height=64; const x=c.getContext('2d'), gr=x.createRadialGradient(32,32,0,32,32,32), col='#'+glowCol.toString(16).padStart(6,'0'); gr.addColorStop(0,'#ffffff'); gr.addColorStop(0.14,col); gr.addColorStop(0.4,col+'44'); gr.addColorStop(1,col+'00'); x.fillStyle=gr; x.fillRect(0,0,64,64);
+    const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending})); sp.position.y=gy+0.8; sp.scale.set(5,5,1); g.add(sp); lampGlow.push(sp); }
+  return g;
+}
+function greenLight(){   // Zuidpier: green-white, with the low annex and its grey door
+  lampGlow.length=0; const g=harbourLight('#1f8a5e',0x1f8a5e,0x2dff8a,-1), X=-3.9, W=4.6, D=6.2;
+  box(W,1.05,D,0x25292c,X,0,0,g); box(W,1.05,D,0x1f8a5e,X,1.05,0,g); box(W+0.08,0.75,D+0.08,0xe9e8e1,X,2.1,0,g);
+  const dr=box(0.06,2.2,1.15,0x6d7472,X-W/2-0.02,0.08,-1.2,g); box(0.08,0.32,0.5,0xf0efe6,X-W/2-0.03,1.5,-1.2,g); box(0.1,0.06,0.22,0x2a2d2e,X-W/2-0.05,1.05,-0.85,g);
+  return g;
+}
+function redLight(){ return harbourLight('#c93a26',0xc93a26,0xff3b2a,1); }   // Noordpier: red-white, stands free
+let ZP={};
+function bake(g){   // merge a small group into one mesh with vertex colours
+  const p=[],n=[],c=[]; g.updateMatrixWorld(true);
+  g.traverse(o=>{ if(!o.isMesh) return; const q=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone(); q.applyMatrix4(o.matrixWorld); p.push(...q.attributes.position.array); n.push(...q.attributes.normal.array); const k=o.userData.c; for(let i=0;i<q.attributes.position.count;i++) c.push(k.r,k.g,k.b); });
+  const b=new THREE.BufferGeometry(); b.setAttribute('position',new THREE.Float32BufferAttribute(p,3)); b.setAttribute('normal',new THREE.Float32BufferAttribute(n,3)); b.setAttribute('color',new THREE.Float32BufferAttribute(c,3)); return b; }
+const folkMat=lam(0xffffff,{vertexColors:true}), bakeM=new THREE.MeshBasicMaterial();
+const part=(g,geo,col,x,y,z,rx,rz)=>{ const m=new THREE.Mesh(geo,bakeM); m.userData.c=new THREE.Color(col); m.position.set(x,y,z); m.rotation.set(rx||0,0,rz||0); g.add(m); return m; };
+const cyl=(a,b,h)=>new THREE.CylinderGeometry(a,b,h,9), sph=r=>new THREE.SphereGeometry(r,12,9);
+function rodBetween(g,ax,ay,bx,by,z,r,col){ const dx=bx-ax,dy=by-ay,l=Math.hypot(dx,dy); part(g,cyl(r,r,l),col,(ax+bx)/2,(ay+by)/2,z,0,-Math.atan2(dx,dy)); }
+function bikeParts(g){ const K=0x22272b; for(const x of [-0.55,0.55]) part(g,new THREE.TorusGeometry(0.34,0.022,6,22),K,x,0.36,0);
+  for(const [a,b,c,d] of [[-0.55,0.36,-0.15,0.85],[-0.15,0.85,0.42,0.9],[0.42,1.0,0.55,0.36],[-0.05,0.36,-0.15,0.9],[-0.55,0.36,-0.05,0.36],[-0.05,0.36,0.42,0.9]]) rodBetween(g,a,b,c,d,0,0.018,0x35506b); part(g,sph(0.09),K,-0.17,0.93,0).scale.set(1.5,0.5,0.9); const h=part(g,cyl(0.015,0.015,0.5),K,0.40,1.02,0,Math.PI/2); }
+function human(o){   // faces local +x, ~1.75 m; body and two legs, so the legs can walk
+  const g=new THREE.Group(), b=new THREE.Group(), SK=o.skin||0xd9ae8a, J=o.jacket, ride=o.kind==='ride', fish=o.kind==='fish';
+  const ts=part(b,cyl(0.155,0.135,0.36),J,0,1.25,0); ts.scale.z=1.25; const hp=part(b,cyl(0.14,0.15,0.30),J,0,0.98,0); hp.scale.z=1.15;
+  part(b,sph(0.165),J,0,1.42,0).scale.set(0.85,0.5,1.25); part(b,cyl(0.05,0.055,0.12),SK,0.005,1.51,0);
+  part(b,sph(0.105),SK,0.012,1.635,0).scale.set(0.95,1.12,0.85); part(b,sph(0.112),o.hair,-0.014,1.67,0).scale.set(0.98,0.95,0.93); part(b,sph(0.02),SK,0.115,1.625,0);
+  if(o.long){ part(b,sph(0.10),o.hair,-0.055,1.55,0).scale.set(0.6,1.5,0.9); } if(o.cap) part(b,cyl(0.10,0.112,0.09),o.cap,0.0,1.74,0);
+  if(o.pack) part(b,new THREE.BoxGeometry(0.17,0.42,0.30),o.pack,-0.20,1.24,0);
+  for(const z of [-1,1]){ const fw=fish||ride; if(fw){ rodBetween(b,0,1.40,0.17,1.16,z*0.21,0.045,J); rodBetween(b,0.17,1.16,0.40,1.20,z*0.17,0.037,J); part(b,sph(0.045),SK,0.43,1.21,z*0.15); }
+    else { const f=z*0.10; rodBetween(b,0,1.40,-0.03-f*0.4,1.13,z*0.225,0.045,J); rodBetween(b,-0.03-f*0.4,1.13,0.06+f,0.90,z*0.235,0.037,J); part(b,sph(0.045),SK,0.07+f,0.86,z*0.235); } }
+  if(fish){ rodBetween(b,0.36,1.15,3.3,3.0,0,0.012,0x1d2124); part(b,new THREE.BoxGeometry(0.42,0.3,0.28),0x2f6db5,-0.1,0.15,0.75); }
+  if(ride){ const bk=new THREE.Group(); bikeParts(bk); bk.position.set(0.12,-0.02,0); b.add(bk); }
+  g.add(new THREE.Mesh(bake(b),folkMat)); g.userData.legs=[];
+  for(const z of [-1,1]){ const l=new THREE.Group(); if(ride){ rodBetween(l,0,0,0.34,-0.18,0,0.07,o.legs); rodBetween(l,0.34,-0.18,0.16,-0.55,0,0.055,o.legs); part(l,new THREE.BoxGeometry(0.24,0.08,0.09),0x2a2a2c,0.20,-0.6,0); }
+    else { part(l,cyl(0.082,0.062,0.46),o.legs,0,-0.22,0); part(l,cyl(0.062,0.05,0.42),o.legs,0,-0.63,0); part(l,new THREE.BoxGeometry(0.25,0.08,0.095),o.shoe||0x2a2a2c,0.045,-0.85,0); }
+    const m=new THREE.Mesh(bake(l),folkMat); m.position.set(0,0.89,z*0.085); g.add(m); g.userData.legs.push(m); }
+  g.scale.setScalar(o.size||1); return g;
+}
+function dog(col){ const g=new THREE.Group(), b=new THREE.Group(); part(b,cyl(0.12,0.10,0.55),col,0,0.45,0,0,Math.PI/2); part(b,sph(0.11),col,0.38,0.62,0).scale.set(1.3,0.95,0.85); rodBetween(b,0.25,0.5,0.36,0.6,0,0.06,col); rodBetween(b,-0.27,0.5,-0.45,0.68,0,0.02,col);
+  for(const x of [-0.2,0.2]) for(const z of [-0.06,0.06]) part(b,cyl(0.03,0.022,0.40),col,x,0.2,z); g.add(new THREE.Mesh(bake(b),folkMat)); g.userData.legs=[]; return g; }
+const folkGroup=new THREE.Group(); scene.add(folkGroup); let FOLK=null, folkSh=null;
+function buildFolk(){
+  FOLK=[]; let r=4711; const R=()=>{ r=(r*16807)%2147483647; return r/2147483647; }, pick=a=>a[Math.floor(R()*a.length)];
+  const J=[0xb23a30,0x2f4a6b,0xe3dfd3,0x3d6b4f,0xd99a2b,0x51555c,0x7a4b6e,0x4d8fb0,0x23282f,0xcf6d3c], T=[0x2b2f38,0x3a4a63,0x54504a,0x8b8371,0x23262a], H=[0x3a2a1e,0x1f1a17,0x8a6a3c,0xb9b3a8,0x5b3a22], SK=[0xe0b593,0xd2a07a,0x9a6a48,0xc98f68];
+  const look=k=>({kind:k,jacket:pick(J),legs:pick(T),hair:pick(H),skin:pick(SK),long:R()<0.4,cap:R()<0.25?pick(J):0,pack:k==='walk'&&R()<0.3?pick(J):0,size:0.94+R()*0.12});
+  const put=(o,pi,s0,w,v,dir,lo,hi,rank,off)=>{ folkGroup.add(o); FOLK.push({o,pi,s:s0,w,v,dir,lo,hi,rank,off:off||0,ph:R()*6}); };
+  const LZ=PIERS[0].L, LN=PIERS[1].L, sD=ZP.sDev;
+  // anglers with now and then a parked bike
+  const fish=[[0,sD-12,3],[0,sD+14,3],[0,sD+21,-3],[0,sD-31,3],[0,LZ-14,3],[0,LZ-19,-3],[0,LZ-40,3],[1,LN-14,-3],[1,LN-22,3],[1,LN-30,3]]; for(let k=0;k<10;k++) fish.push([k%2,(k%2?LN:LZ)*(0.25+R()*0.7),R()<0.5?3:-3]);
+  fish.forEach(([p,q,w],k)=>{ const rk=k===0?0.03:0.1+R()*0.75; put(human(look('fish')),p,q,w,0,Math.sign(w),0,0,rk,Math.PI/2); if(k%3===0){ const bk=new THREE.Group(), bb=new THREE.Group(); bikeParts(bb); bk.add(new THREE.Mesh(bake(bb),folkMat)); bk.userData.legs=[]; put(bk,p,q+2.2,w*0.84,0,1,0,0,rk); } });
+  // walkers: alone, in pairs, families, some with a dog
+  const walkers=(p,q,lo,hi,rk)=>{ const d=R()<0.5?1:-1, v=1.0+R()*0.45, w=d*(0.5+R()*0.5), n=R()<0.25?1:R()<0.75?2:3;
+    for(let k=0;k<n;k++){ const o=look('walk'); if(k===2) o.size=0.62+R()*0.12; put(human(o),p,q+(R()-0.5)*0.4,w+(k-(n-1)/2)*0.78,v,d,lo,hi,rk); } if(R()<0.3) put(dog(pick([0x6b4a2c,0x2a2624,0xcbb48c])),p,q+1.1*d,w+1.25,v,d,lo,hi,rk); };
+  for(let k=0;k<9;k++) walkers(0,sD-70+R()*140,sD-110,sD+110,0.12+R()*0.85);
+  for(let k=0;k<5;k++) walkers(0,LZ-20-R()*70,LZ-120,LZ-13,0.12+R()*0.85);
+  for(let k=0;k<5;k++) walkers(1,LN-16-R()*70,LN-120,LN-9,0.12+R()*0.85);
+  for(let k=0;k<12;k++){ const p=k%2, L=p?LN:LZ; walkers(p,L*(0.15+R()*0.75),L*0.08,L-13,0.12+R()*0.85); }
+  for(let k=0;k<7;k++){ const p=k%3===2?1:0, L=p?LN:LZ, d=k%2?1:-1; put(human(look('ride')),p,k<3?sD+(R()-0.5)*120:L*(0.2+R()*0.7),d*2.05,3.6+R()*1.2,d,k<3?sD-160:L*0.08,k<3?sD+160:L-15,0.15+R()*0.8); }
+  const sg=new THREE.CircleGeometry(1,14); sg.rotateX(-Math.PI/2); folkSh=new THREE.InstancedMesh(sg,new THREE.MeshBasicMaterial({color:0x0b0e12,transparent:true,opacity:0.34,depthWrite:false}),FOLK.length); folkSh.frustumCulled=false; scene.add(folkSh);
+}
+function crowd(){   // share of the visitors that is on the pier
+  if(STORM>0 || S.hs>=4 || (liveWindMs!=null && liveWindMs>=10.8)) return 0;
+  let k=Math.max(0.05,Math.min(1,(3.2-S.hs)/1.9)); if(liveWindMs!=null && liveWindMs>=8) k=Math.min(k,0.2);
+  const h=SKY.min/60; if(h<8) k*=0.25+0.75*Math.max(0,h-6)/2; return Math.max(0.04*(1-U.uCloud.value),k*(1-0.97*U.uNight.value)); }
+const fm=new THREE.Matrix4(), fq=new THREE.Quaternion(), fUp=new V(0,1,0);
+function updateFolk(t,dt){
+  if(!FOLK) buildFolk(); const cr=crowd(), sunny=1-CLOUD, el=Math.min(3.5,1/Math.max(0.2,sunDir.y)), sa=Math.atan2(sunDir.z,-sunDir.x);
+  FOLK.forEach((f,i)=>{ const pr=PIERS[f.pi]; let on=f.rank<cr && !(liveOn && (f.pi===0?PIER.z:PIER.n)==='gesloten');
+    if(on && f.v){ f.s+=f.dir*f.v*dt; if(f.s>f.hi){ f.s=f.hi; f.dir=-1; f.w=-f.w; } if(f.s<f.lo){ f.s=f.lo; f.dir=1; f.w=-f.w; } }
+    let vis=false; if(on){ const c=pr.at(f.s), x=c.p.x+c.o.x*f.w, z=c.p.z+c.o.z*f.w, dx=x-camera.position.x, dz=z-camera.position.z; vis=dx*dx+dz*dz<450*450;
+      if(vis){ f.o.position.set(x,CREST+0.014,z); const e=f.off?c.o:c.t, X=e.x*f.dir, Z=e.z*f.dir; f.o.rotation.y=Math.atan2(-Z,X);
+        const lg=f.o.userData.legs; if(lg.length&&f.v){ const a=f.v>2?0.22*Math.sin(t*5+f.ph):0.42*Math.sin(t*f.v*4.6+f.ph); lg[0].rotation.z=a; lg[1].rotation.z=-a; }
+        const h=0.85*el*f.o.scale.x; fq.setFromAxisAngle(fUp,sa); fm.compose(new V(x-sunDir.x/Math.hypot(sunDir.x,sunDir.z)*h*0.9,CREST+0.022,z-sunDir.z/Math.hypot(sunDir.x,sunDir.z)*h*0.9),fq,new V(h,1,0.2)); } }
+    f.o.visible=vis; if(!vis) fm.makeScale(0,0,0); folkSh.setMatrixAt(i,fm); });
+  folkSh.instanceMatrix.needsUpdate=true; folkSh.material.opacity=0.34*sunny*U.uDir.value; folkSh.visible=sunny*U.uDir.value>0.05;
+  const gl=Math.max(U.uDusk.value,0.75*CLOUD,0.18); for(const sp of lampGlow) sp.scale.setScalar(5+2*U.uNight.value); for(const sp of lampGlow) sp.material.opacity=gl*(0.9+0.1*Math.sin(t*3));
+}
+function buildPier(){
+  [pierGroup,troughGroup].forEach(gr=>{ gr.traverse(o=>{ if(o.geometry) o.geometry.dispose(); }); gr.clear(); });
+  const s=S.s, h=HMAX, len=Math.sqrt(1+s*s), WT=HW+(CREST+h)/s;   // lateral offset of the toe
+  // WEC site: west face of the Zuidpier's north-running leg, facing the incoming waves
+  const zp=PIERS[0], tgt=M(232,800); let sDev=0, best=1e18;
+  for(const c of zp.smp){ const d=c.p.distanceToSquared(tgt); if(d<best){ best=d; sDev=c.s; } }
+  const cDev=zp.at(sDev), holeSide=cDev.o.x<0?1:-1, out=cDev.o.clone().multiplyScalar(holeSide);
+  ZP={sDev,holeSide,out};
+  { const pp=cDev.p.clone().addScaledVector(out,HW+12/s+8); DEP=Math.max(4,Math.min(HMAX,-groundAt(pp.x,pp.z))); S.h=DEP+S.T; }
+  const slopeQ=[], slopeUV=[], lines=[], crestQ=[[],[],[]], kerbs=[];
+  const vb=(WT-HW)*len;
+  PIERS.forEach((pr,pi)=>{
+    const yo=pi*0.006;
+    const hole=pi===0?{s0:sDev-XH,s1:sDev+XH,side:holeSide}:null;
+    let sl=pr.smp;
+    if(hole) sl=sl.filter(c=>c.s<=hole.s0||c.s>=hole.s1).concat([pr.at(hole.s0),pr.at(hole.s1)]).sort((a,b)=>a.s-b.s);
+    const P=(c,w,y)=>[c.p.x+c.o.x*w, y, c.p.z+c.o.z*w];
+    const A0=sl[0]; slopeQ.push([P(A0,-WT,-h),P(A0,WT,-h),P(A0,HW,CREST),P(A0,-HW,CREST)]); slopeUV.push([[0,vb],[2*WT,vb],[WT+HW,0],[WT-HW,0]]);   // root end
+    for(let i=0;i<sl.length-1;i++){
+      const A=sl[i], B=sl[i+1];
+      const inHole=hole && A.s>=hole.s0-1e-6 && B.s<=hole.s1+1e-6;
+      for(const sg of [1,-1]){
+        if(inHole && sg===hole.side) continue;
+        slopeQ.push([P(A,sg*HW,CREST),P(B,sg*HW,CREST),P(B,sg*WT,-h),P(A,sg*WT,-h)]);
+        slopeUV.push([[A.s,0],[B.s,0],[B.s,vb],[A.s,vb]]);
+      }
+      for(const [w0,w1] of [[HW-1.2,HW],[-HW,-HW+1.2]]) crestQ[pi].push([P(A,w0,CREST+yo),P(B,w0,CREST+yo),P(B,w1,CREST+yo),P(A,w1,CREST+yo)]);
+      crestQ[pi].push([P(A,-3,CREST+0.004+yo),P(B,-3,CREST+0.004+yo),P(B,3,CREST+0.004+yo),P(A,3,CREST+0.004+yo)]);
+    }
+    // raised concrete kerbs along both edges, in 4.6 m segments with small gaps
+    for(let d=3; d<pr.L-2.5; d+=5){ const c=pr.at(d); for(const sg of [1,-1]){
+      const guard=pi===0 && sg===holeSide && Math.abs(d-sDev)<XH+2.5;   // along the WEC troughs the kerb is twice as high, as a barrier
+      kerbs.push({p:c.p.clone().addScaledVector(c.o,sg*(HW-0.32)),t:c.t,k:guard?2:1}); } }
+    // Noordpier: joints between the concrete slabs
+    if(pi>0) for(let d=5; d<pr.L-2; d+=5){ const A=pr.at(d-0.04), B=pr.at(d+0.04);
+      lines.push([P(A,-HW+0.6,CREST+0.01+yo),P(B,-HW+0.6,CREST+0.01+yo),P(B,HW-0.6,CREST+0.01+yo),P(A,HW-0.6,CREST+0.01+yo)]); }
+    // round head
+    const EH=pr.smp[pr.N], NA=48;
+    for(let k=0;k<NA;k++){
+      const a0=Math.PI*k/NA, a1=Math.PI*(k+1)/NA;
+      const d0=EH.o.clone().multiplyScalar(Math.cos(a0)).addScaledVector(EH.t,Math.sin(a0));
+      const d1=EH.o.clone().multiplyScalar(Math.cos(a1)).addScaledVector(EH.t,Math.sin(a1));
+      const Q=(d,r,y)=>[EH.p.x+d.x*r,y,EH.p.z+d.z*r];
+      crestQ[pi].push([Q(d0,0,CREST+0.002+yo),Q(d1,0,CREST+0.002+yo),Q(d1,HW,CREST+0.002+yo),Q(d0,HW,CREST+0.002+yo)]);
+      slopeQ.push([Q(d0,HW,CREST),Q(d1,HW,CREST),Q(d1,WT,-h),Q(d0,WT,-h)]);
+      const u0=pr.L+a0*HW*2, u1=pr.L+a1*HW*2; slopeUV.push([[u0,0],[u1,0],[u1,vb],[u0,vb]]);
+    }
+  });
+  pierGroup.add(new THREE.Mesh(quadsGeo(slopeQ,slopeUV),armourMat));
+  crestQ.forEach((q,pi)=>pierGroup.add(new THREE.Mesh(quadsGeo(q),pi===0?roadMat:slabMat)));
+  pierGroup.add(new THREE.Mesh(quadsGeo(lines),jointMat));
+  { const km=new THREE.InstancedMesh(chamferBox(4.6,0.45,0.6,0.035),kerbMat,kerbs.length), mm=new THREE.Matrix4(), qq=new THREE.Quaternion(), one=new V(1,1,1);
+    kerbs.forEach((k,i)=>{ qq.setFromAxisAngle(new V(0,1,0),Math.atan2(-k.t.z,k.t.x)); mm.compose(new V(k.p.x,CREST+0.225*k.k,k.p.z),qq,new V(1,k.k,1)); km.setMatrixAt(i,mm); });
+    km.geometry.setAttribute('aShade',new THREE.InstancedBufferAttribute(new Float32Array(kerbs.length).fill(1),1)); km.frustumCulled=false; pierGroup.add(km); }
+  // harbour lights: green on the Zuidpier head, red on the Noordpier head
+  [[0,greenLight()],[1,redLight()]].forEach(([pi,lt])=>{ const E=PIERS[pi].smp[PIERS[pi].N];
+    lt.position.set(E.p.x+E.t.x*0.5,CREST,E.p.z+E.t.z*0.5); lt.rotation.y=Math.atan2(-E.t.z,E.t.x); pierGroup.add(lt); });
+
+  { const h=DEP;   // troughs reach down to the local sea bed
+  // ---- WEC troughs in a local frame: x along the pier, y up, z up the outer slope (0 at NAP) ----
+  const z0=-(HW+CREST/s), tl=new V(-out.z,0,out.x);
+  troughGroup.position.copy(cDev.p).addScaledVector(out,HW+CREST/s);
+  troughGroup.rotation.set(0,Math.atan2(-tl.z,tl.x),0);
+  troughGroup.updateMatrixWorld(true);
+  const dv=TD*len, zToe=-h/s, zC=CREST/s, zTop=(CREST-0.25)/s,   // troughs run up to 0.25 m below the crest
+        zStart=(dv-h)/s;
+  const n=new V(0,1/len,-s/len);
+  G={s,h,len,dv,zToe,zC,zTop,zStart,n,th:Math.atan(s),zF0:dv/s,z0};
+  const L=(x,z,y)=>[x,y===undefined?s*z:y,z];
+  const walls=[]; let x0=-XH;
+  XS.forEach(xc=>{ const a=xc-TW/2, b=xc+TW/2;
+    walls.push([L(x0,zToe),L(a,zToe),L(a,zC),L(x0,zC)]);
+    walls.push([L(a,zTop),L(b,zTop),L(b,zC),L(a,zC)]); x0=b; });
+  walls.push([L(x0,zToe),L(XH,zToe),L(XH,zC),L(x0,zC)]);
+  // points by along-slope distance u (0 at SWL) and depth d measured normal to the slope, so it also works for a vertical wall
+  const tq=[], rq=[], NS=40, uA=-h*len/s, uB=zTop*len;
+  const Q=(x,u,d)=>[x, Math.max(-h, s*u/len - d/len), u/len + d*s/len];
+  const uu=i=>uA+(uB-uA)*i/NS;
+  const floorStrip=(xa,xb,d,outq)=>{ for(let i=0;i<NS;i++){ const ua=uu(i), ub=uu(i+1);
+    outq.push([Q(xa,ua,d),Q(xb,ua,d),Q(xb,ub,d),Q(xa,ub,d)]); } };
+  const wallStrip=(x,dT,dB)=>{ for(let i=0;i<NS;i++){ const ua=uu(i), ub=uu(i+1);
+    tq.push([Q(x,ua,dB),Q(x,ub,dB),Q(x,ub,dT),Q(x,ua,dT)]); } };
+  const back=(xa,xb,dT,dB)=>tq.push([Q(xa,uB,dB),Q(xb,uB,dB),Q(xb,uB,dT),Q(xa,uB,dT)]);
+  for(const xc of XS){
+    const a=xc-TW/2, b=xc+TW/2, ai=xc-TI/2, bi=xc+TI/2;
+    floorStrip(ai,bi,TD,tq); floorStrip(a,ai,D_SLOT,tq); floorStrip(bi,b,D_SLOT,tq);
+    wallStrip(ai,D_SLOT,TD); wallStrip(bi,D_SLOT,TD); wallStrip(a,0,D_SLOT); wallStrip(b,0,D_SLOT);
+    back(a,b,0,D_SLOT); back(ai,bi,D_SLOT,TD);
+    floorStrip(a+0.005,ai-0.005,D_SLOT-0.012,rq); floorStrip(bi+0.005,b-0.005,D_SLOT-0.012,rq);   // running strips only on the slot floors
+  }
+  // raised concrete side walls along the rails (between and beside the troughs), so 90% of the drum stays below their top;
+  // only the long walls are raised, not the top or the bottom end of the troughs
+  { const HWALL=0.9*2*R_DRUM-(TD-AXIS_H+R_DRUM), uL=uA, uH=uB, TO=0.44;
+    const xr=[]; XS.forEach((xc,i)=>{ const a=xc-TW/2, b=xc+TW/2;
+      if(i===0) xr.push([a-TO,a]);
+      xr.push([b, i<XS.length-1 ? XS[i+1]-TW/2 : b+TO]); });
+    const uT=uH-2.0;   // top end chamfered: over the last 2 m the wall runs down to the slope, meeting the upper end of the trough
+    for(const [xa,xb] of xr){ const H=-HWALL;
+      tq.push([Q(xa,uL,H),Q(xb,uL,H),Q(xb,uT,H),Q(xa,uT,H)]);          // top
+      tq.push([Q(xa,uT,H),Q(xb,uT,H),Q(xb,uH,0),Q(xa,uH,0)]);          // chamfer
+      for(const x of [xa,xb]){
+        tq.push([Q(x,uL,0),Q(x,uT,0),Q(x,uT,H),Q(x,uL,H)]);            // sides
+        tq.push([Q(x,uT,0),Q(x,uH,0),Q(x,uH,0),Q(x,uT,H)]); }          // side triangle under the chamfer
+      tq.push([Q(xa,uL,0),Q(xb,uL,0),Q(xb,uL,H),Q(xa,uL,H)]); } }      // bottom end
+  troughGroup.add(new THREE.Mesh(quadsGeo(walls),troughMat));
+  troughGroup.add(new THREE.Mesh(quadsGeo(tq),troughMat));
+  troughGroup.add(new THREE.Mesh(quadsGeo(rq),lam(0x66707a)));
+  }
+
+  // ---- 3D armour blocks along the whole piers: ~2 m units, light on the Zuidpier, dark on the Noordpier (from the photos) ----
+  rand=7; const mats=[], shades=[], m=new THREE.Matrix4(), bx=new V(), by=new V(), bz=new V(), q=new THREE.Quaternion(), e=new THREE.Euler(), sc=new V(), pos=new V();
+  const th=Math.atan(s), sinT=Math.sin(th), cosT=Math.cos(th), vMax=(CREST+h)/sinT, step=2.0;
+  let shadeLo=0.85, shadeHi=1.1;
+  const place=(c,sg,v,blockAlong)=>{
+    const w=sg*(HW+v*cosT), y=CREST-v*sinT;
+    by.set(c.o.x*sg*s,1,c.o.z*sg*s).normalize(); bx.copy(blockAlong); bz.crossVectors(bx,by);
+    const k=1.8+rnd()*0.6;
+    pos.set(c.p.x+c.o.x*w,y,c.p.z+c.o.z*w).addScaledVector(by,k*(0.08+rnd()*0.12));
+    m.makeBasis(bx,by,bz); q.setFromRotationMatrix(m);
+    e.set((rnd()-0.5)*0.9,(rnd()-0.5)*1.0,(rnd()-0.5)*0.8); q.multiply(new THREE.Quaternion().setFromEuler(e));
+    sc.set(k*(0.85+rnd()*0.3),k*(0.8+rnd()*0.25),k*(0.85+rnd()*0.3));
+    m.compose(pos,q,sc); mats.push(m.clone()); shades.push(shadeLo+rnd()*(shadeHi-shadeLo));
+  };
+  const BLOCKS=s<5;   // a vertical quay wall gets no loose armour blocks
+  if(BLOCKS) PIERS.forEach((pr,pi)=>{
+    const ranges=[[6,pr.L]]; if(pi===0){ shadeLo=0.6; shadeHi=0.8; } else { shadeLo=0.34; shadeHi=0.5; }
+    for(const [r0,r1] of ranges){
+      for(let sv=Math.max(0,r0); sv<r1; sv+=step){
+        const c=pr.at(sv);
+        for(const sg of [1,-1]){
+          for(let v=1.7, row=0; v<vMax-0.3; v+=step*0.9, row++){
+            const y=CREST-v*sinT;
+            const onWecSide=pi===0 && sg===holeSide;
+            if(y<-DEP || (y<-2.5 && !(onWecSide && Math.abs(sv-sDev)<70))) break;
+            if(onWecSide && Math.abs(sv-sDev)<XH+1.6) continue;
+            const c2=(row%2)?pr.at(Math.min(pr.L,sv+step/2)):c;
+            place(c2,sg,v,c2.t);
+          }
+        }
+      }
+    }
+    const EH=pr.smp[pr.N];
+    for(let v=1.7; v<vMax-0.3; v+=step*0.9){
+      const y=CREST-v*sinT; if(y<-2.5) break;
+      const r=HW+v*cosT, na=Math.ceil(Math.PI*r/step);
+      for(let k=0;k<=na;k++){
+        const a=Math.PI*k/na, d=EH.o.clone().multiplyScalar(Math.cos(a)).addScaledVector(EH.t,Math.sin(a));
+        const tang=EH.o.clone().multiplyScalar(-Math.sin(a)).addScaledVector(EH.t,Math.cos(a));
+        place({p:EH.p,o:d,t:tang},1,v,tang);
+      }
+    }
+  });
+  const im=new THREE.InstancedMesh(chamferBox(1,1,1,0.05),blockMat,Math.max(1,mats.length));
+  mats.forEach((mm,i)=>im.setMatrixAt(i,mm)); im.count=mats.length;
+  im.geometry.setAttribute('aShade',new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1,shades.length)).map((_,i)=>shades[i]||1),1));
+  im.frustumCulled=false;
+  pierGroup.add(im);
+  const km=v=>(v/1000).toFixed(1).replace('.',',');
+  $('fP').textContent='Zuidpier '+km(PIERS[0].L)+' km · Noordpier '+km(PIERS[1].L)+' km';
+}
+
+// ---------- drum converters (Slope30 geometry) ----------
+const devices=[]; const devGroup=new THREE.Group(); troughGroup.add(devGroup);
+// drum liveries: each drum is an "oil drum with a wink" - wave energy inside instead of oil. Five designs, one per drum:
+// 1 Wave Crude (brand), 2 Caution: clean energy (safety), 3 No drilling, just rolling (climate), 4 Self-refilling (renewable), 5 street art
+const DRUM_LOGOS={"logo.svg": "data:image/svg+xml;base64,Cgo8c3ZnIHdpZHRoPSIzNjIiIGhlaWdodD0iMTAyIiB2ZXJzaW9uPSIxLjEiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgeG1sbnM6eGxpbms9Imh0dHA6Ly93d3cudzMub3JnLzE5OTkveGxpbmsiIHg9IjBweCIgeT0iMHB4IgoJIHZpZXdCb3g9IjAgMCAzNjIuNDQgMTAyIiBzdHlsZT0iZW5hYmxlLWJhY2tncm91bmQ6bmV3IDAgMCAzNjIuNDQgMTAyOyIgeG1sOnNwYWNlPSJwcmVzZXJ2ZSI+CjxzdHlsZSB0eXBlPSJ0ZXh0L2NzcyI+Cgkuc3Qwe2ZpbGw6I0ZGODAwMDt9Cgkuc3Qxe2ZpbGw6IzI0OTBFQjt9Cjwvc3R5bGU+CjxnIGlkPSJMYXllcl83Ij4KCTxnPgoJCTxnPgoJCQk8cGF0aCBjbGFzcz0ic3QwIiBkPSJNMTI2LjM0LDE3Ljc2YzIuMjEsMS4xNywzLjkzLDIuODIsNS4xNCw0Ljk0YzEuMjEsMi4xMiwxLjgyLDQuNTcsMS44Miw3LjM0YzAsMi43NS0wLjYxLDUuMTktMS44Miw3LjMyCgkJCQljLTEuMjEsMi4xMy0yLjkzLDMuNzktNS4xNiw0Ljk2Yy0yLjIzLDEuMTctNC44MSwxLjc2LTcuNzQsMS43NmgtMTAuNTJWMTZoMTAuNTJDMTIxLjU0LDE2LDEyNC4xMywxNi41OSwxMjYuMzQsMTcuNzZ6CgkJCQkgTTEyNC4xOCwzNi4wNGMxLjQ0LTEuNDEsMi4xNi0zLjQxLDIuMTYtNmMwLTIuNTktMC43Mi00LjYtMi4xNi02LjA0cy0zLjQ1LTIuMTYtNi4wNC0yLjE2aC0zLjI0djE2LjMyaDMuMjQKCQkJCUMxMjAuNzMsMzguMTYsMTIyLjc0LDM3LjQ2LDEyNC4xOCwzNi4wNHoiLz4KCQkJPHBhdGggY2xhc3M9InN0MCIgZD0iTTE1OS4xOCwyMS43NnYyMi4zMmgtNi44NHYtMy4wNGMtMC42OSwwLjk5LTEuNjMsMS43OC0yLjgyLDIuMzhjLTEuMTksMC42LTIuNSwwLjktMy45NCwwLjkKCQkJCWMtMS43MSwwLTMuMjEtMC4zOC00LjUyLTEuMTRjLTEuMzEtMC43Ni0yLjMyLTEuODYtMy4wNC0zLjNjLTAuNzItMS40NC0xLjA4LTMuMTMtMS4wOC01LjA4VjIxLjc2aDYuOHYxMi4xMgoJCQkJYzAsMS40OSwwLjM5LDIuNjUsMS4xNiwzLjQ4YzAuNzcsMC44MywxLjgxLDEuMjQsMy4xMiwxLjI0YzEuMzMsMCwyLjM5LTAuNDEsMy4xNi0xLjI0YzAuNzctMC44MywxLjE2LTEuOTksMS4xNi0zLjQ4VjIxLjc2CgkJCQlIMTU5LjE4eiIvPgoJCQk8cGF0aCBjbGFzcz0ic3QwIiBkPSJNMTc2LjU0LDM4LjI4djUuOGgtMy40OGMtMi40OCwwLTQuNDEtMC42MS01LjgtMS44MmMtMS4zOS0xLjIxLTIuMDgtMy4xOS0yLjA4LTUuOTR2LTguODhoLTIuNzJ2LTUuNjhoMi43MgoJCQkJdi01LjQ0aDYuODR2NS40NGg0LjQ4djUuNjhoLTQuNDh2OC45NmMwLDAuNjcsMC4xNiwxLjE1LDAuNDgsMS40NGMwLjMyLDAuMjksMC44NSwwLjQ0LDEuNiwwLjQ0SDE3Ni41NHoiLz4KCQkJPHBhdGggY2xhc3M9InN0MCIgZD0iTTE4MC40LDI2Ljg0YzAuOTUtMS43MywyLjI3LTMuMDcsMy45Ni00YzEuNjktMC45MywzLjYzLTEuNCw1LjgyLTEuNGMyLjgsMCw1LjE0LDAuNzMsNy4wMiwyLjIKCQkJCWMxLjg4LDEuNDcsMy4xMSwzLjUzLDMuNyw2LjJoLTcuMjhjLTAuNjEtMS43MS0xLjgtMi41Ni0zLjU2LTIuNTZjLTEuMjUsMC0yLjI1LDAuNDktMywxLjQ2Yy0wLjc1LDAuOTctMS4xMiwyLjM3LTEuMTIsNC4xOAoJCQkJYzAsMS44MSwwLjM3LDMuMjEsMS4xMiw0LjE4YzAuNzUsMC45NywxLjc1LDEuNDYsMywxLjQ2YzEuNzYsMCwyLjk1LTAuODUsMy41Ni0yLjU2aDcuMjhjLTAuNTksMi42MS0xLjgzLDQuNjctMy43Miw2LjE2CgkJCQljLTEuODksMS40OS00LjIzLDIuMjQtNywyLjI0Yy0yLjE5LDAtNC4xMy0wLjQ3LTUuODItMS40Yy0xLjY5LTAuOTMtMy4wMS0yLjI3LTMuOTYtNGMtMC45NS0xLjczLTEuNDItMy43Ni0xLjQyLTYuMDgKCQkJCUMxNzguOTgsMzAuNiwxNzkuNDYsMjguNTgsMTgwLjQsMjYuODR6Ii8+CgkJCTxwYXRoIGNsYXNzPSJzdDAiIGQ9Ik0yMjQuNDIsMjQuMDZjMS41NSwxLjY5LDIuMzIsNC4wMiwyLjMyLDYuOTh2MTMuMDRoLTYuOFYzMS45NmMwLTEuNDktMC4zOS0yLjY1LTEuMTYtMy40OAoJCQkJYy0wLjc3LTAuODMtMS44MS0xLjI0LTMuMTItMS4yNGMtMS4zMSwwLTIuMzUsMC40MS0zLjEyLDEuMjRjLTAuNzcsMC44My0xLjE2LDEuOTktMS4xNiwzLjQ4djEyLjEyaC02Ljg0di0yOS42aDYuODR2MTAuMjgKCQkJCWMwLjY5LTAuOTksMS42NC0xLjc3LDIuODQtMi4zNmMxLjItMC41OSwyLjU1LTAuODgsNC4wNC0wLjg4QzIyMC44MiwyMS41MiwyMjIuODgsMjIuMzcsMjI0LjQyLDI0LjA2eiIvPgoJCTwvZz4KCTwvZz4KPC9nPgo8ZyBpZD0iTGF5ZXJfOCI+Cgk8Zz4KCQk8Zz4KCQkJPHBhdGggY2xhc3M9InN0MSIgZD0iTTE0OC4zMiw1Ny42OEwxNDEsODUuNzZoLTguMjhsLTQuNDgtMTguNDhsLTQuNjQsMTguNDhoLTguMjhsLTcuMTItMjguMDhoNy4zMmw0LjA0LDIwLjQ0bDUtMjAuNDRoNy41MgoJCQkJbDQuOCwyMC40NGw0LjA4LTIwLjQ0SDE0OC4zMnoiLz4KCQkJPHBhdGggY2xhc3M9InN0MSIgZD0iTTE1MS43LDY4LjUyYzAuODctMS43MywyLjA1LTMuMDcsMy41NC00YzEuNDktMC45MywzLjE2LTEuNCw1LTEuNGMxLjU3LDAsMi45NSwwLjMyLDQuMTQsMC45NgoJCQkJYzEuMTksMC42NCwyLjEsMS40OCwyLjc0LDIuNTJ2LTMuMTZoNi44NHYyMi4zMmgtNi44NFY4Mi42Yy0wLjY3LDEuMDQtMS41OSwxLjg4LTIuNzgsMi41MmMtMS4xOSwwLjY0LTIuNTcsMC45Ni00LjE0LDAuOTYKCQkJCWMtMS44MSwwLTMuNDctMC40Ny00Ljk2LTEuNDJjLTEuNDktMC45NS0yLjY3LTIuMjktMy41NC00LjA0Yy0wLjg3LTEuNzUtMS4zLTMuNzctMS4zLTYuMDYKCQkJCUMxNTAuNCw3Mi4yNywxNTAuODQsNzAuMjUsMTUxLjcsNjguNTJ6IE0xNjUuNyw3MC41NmMtMC45NS0wLjk5LTIuMS0xLjQ4LTMuNDYtMS40OHMtMi41MSwwLjQ5LTMuNDYsMS40NgoJCQkJYy0wLjk1LDAuOTctMS40MiwyLjMxLTEuNDIsNC4wMmMwLDEuNzEsMC40NywzLjA2LDEuNDIsNC4wNmMwLjk1LDEsMi4xLDEuNSwzLjQ2LDEuNXMyLjUxLTAuNDksMy40Ni0xLjQ4CgkJCQljMC45NS0wLjk5LDEuNDItMi4zMywxLjQyLTQuMDRDMTY3LjEyLDcyLjg5LDE2Ni42NSw3MS41NSwxNjUuNyw3MC41NnoiLz4KCQkJPHBhdGggY2xhc3M9InN0MSIgZD0iTTE4OC45Niw3OS4zNmw0Ljg0LTE1LjkyaDcuMjhsLTcuOTIsMjIuMzJoLTguNDRsLTcuOTItMjIuMzJoNy4zMkwxODguOTYsNzkuMzZ6Ii8+CgkJCTxwYXRoIGNsYXNzPSJzdDEiIGQ9Ik0yMjQuODgsNzYuMjRIMjA5LjRjMC4xMSwxLjM5LDAuNTUsMi40NSwxLjM0LDMuMThzMS43NSwxLjEsMi45LDEuMWMxLjcxLDAsMi44OS0wLjcyLDMuNTYtMi4xNmg3LjI4CgkJCQljLTAuMzcsMS40Ny0xLjA1LDIuNzktMi4wMiwzLjk2Yy0wLjk3LDEuMTctMi4xOSwyLjA5LTMuNjYsMi43NmMtMS40NywwLjY3LTMuMTEsMS00LjkyLDFjLTIuMTksMC00LjEzLTAuNDctNS44NC0xLjQKCQkJCWMtMS43MS0wLjkzLTMuMDQtMi4yNy00LTRjLTAuOTYtMS43My0xLjQ0LTMuNzYtMS40NC02LjA4YzAtMi4zMiwwLjQ3LTQuMzUsMS40Mi02LjA4YzAuOTUtMS43MywyLjI3LTMuMDcsMy45OC00CgkJCQljMS43MS0wLjkzLDMuNjctMS40LDUuODgtMS40YzIuMTYsMCw0LjA4LDAuNDUsNS43NiwxLjM2YzEuNjgsMC45MSwyLjk5LDIuMiwzLjk0LDMuODhjMC45NSwxLjY4LDEuNDIsMy42NCwxLjQyLDUuODgKCQkJCUMyMjUsNzQuODgsMjI0Ljk2LDc1LjU1LDIyNC44OCw3Ni4yNHogTTIxOCw3Mi40NGMwLTEuMTctMC40LTIuMTEtMS4yLTIuOGMtMC44LTAuNjktMS44LTEuMDQtMy0xLjA0Yy0xLjE1LDAtMi4xMSwwLjMzLTIuOSwxCgkJCQljLTAuNzksMC42Ny0xLjI3LDEuNjEtMS40NiwyLjg0SDIxOHoiLz4KCQkJPHBhdGggY2xhc3M9InN0MSIgZD0iTTI1Ny4zNiw3MS4xOGMtMC43NSwxLjM1LTEuODksMi40My0zLjQ0LDMuMjZjLTEuNTUsMC44My0zLjQ3LDEuMjQtNS43NiwxLjI0aC00LjI0djEwLjA4aC02Ljg0VjU3LjY4CgkJCQloMTEuMDhjMi4yNCwwLDQuMTMsMC4zOSw1LjY4LDEuMTZjMS41NSwwLjc3LDIuNzEsMS44NCwzLjQ4LDMuMnMxLjE2LDIuOTIsMS4xNiw0LjY4QzI1OC40OCw2OC4zNSwyNTguMTEsNjkuODMsMjU3LjM2LDcxLjE4egoJCQkJIE0yNTAuNTYsNjkuMzJjMC42NC0wLjYxLDAuOTYtMS40OCwwLjk2LTIuNnMtMC4zMi0xLjk5LTAuOTYtMi42cy0xLjYxLTAuOTItMi45Mi0wLjkyaC0zLjcydjcuMDRoMy43MgoJCQkJQzI0OC45NSw3MC4yNCwyNDkuOTIsNjkuOTMsMjUwLjU2LDY5LjMyeiIvPgoJCQk8cGF0aCBjbGFzcz0ic3QxIiBkPSJNMjY2LjMsODQuNjhjLTEuNzUtMC45My0zLjEyLTIuMjctNC4xMi00Yy0xLTEuNzMtMS41LTMuNzYtMS41LTYuMDhjMC0yLjI5LDAuNTEtNC4zMSwxLjUyLTYuMDYKCQkJCWMxLjAxLTEuNzUsMi40LTMuMDksNC4xNi00LjAyYzEuNzYtMC45MywzLjczLTEuNCw1LjkyLTEuNHM0LjE2LDAuNDcsNS45MiwxLjRjMS43NiwwLjkzLDMuMTUsMi4yNyw0LjE2LDQuMDIKCQkJCWMxLjAxLDEuNzUsMS41MiwzLjc3LDEuNTIsNi4wNmMwLDIuMjktMC41MSw0LjMxLTEuNTQsNi4wNmMtMS4wMywxLjc1LTIuNDMsMy4wOS00LjIsNC4wMmMtMS43NywwLjkzLTMuNzUsMS40LTUuOTQsMS40CgkJCQlTMjY4LjA1LDg1LjYxLDI2Ni4zLDg0LjY4eiBNMjc1LjU0LDc4LjcyYzAuOTItMC45NiwxLjM4LTIuMzMsMS4zOC00LjEyYzAtMS43OS0wLjQ1LTMuMTYtMS4zNC00LjEyCgkJCQljLTAuODktMC45Ni0xLjk5LTEuNDQtMy4zLTEuNDRjLTEuMzMsMC0yLjQ0LDAuNDctMy4zMiwxLjQyYy0wLjg4LDAuOTUtMS4zMiwyLjMzLTEuMzIsNC4xNGMwLDEuNzksMC40MywzLjE2LDEuMyw0LjEyCgkJCQljMC44NywwLjk2LDEuOTUsMS40NCwzLjI2LDEuNDRTMjc0LjYyLDc5LjY4LDI3NS41NCw3OC43MnoiLz4KCQkJPHBhdGggY2xhc3M9InN0MSIgZD0iTTMxOS41Niw2My40NGwtNi4wNCwyMi4zMmgtNy41NmwtMy41Mi0xNC40OGwtMy42NCwxNC40OGgtNy41MmwtNi4wOC0yMi4zMmg2Ljg0bDMuMTYsMTUuOTZsMy43Ni0xNS45NgoJCQkJaDcuMjRsMy44LDE1Ljg4bDMuMTItMTUuODhIMzE5LjU2eiIvPgoJCQk8cGF0aCBjbGFzcz0ic3QxIiBkPSJNMzQzLjA4LDc2LjI0SDMyNy42YzAuMTEsMS4zOSwwLjU1LDIuNDUsMS4zNCwzLjE4YzAuNzksMC43MywxLjc1LDEuMSwyLjksMS4xYzEuNzEsMCwyLjg5LTAuNzIsMy41Ni0yLjE2CgkJCQloNy4yOGMtMC4zNywxLjQ3LTEuMDUsMi43OS0yLjAyLDMuOTZjLTAuOTcsMS4xNy0yLjE5LDIuMDktMy42NiwyLjc2Yy0xLjQ3LDAuNjctMy4xMSwxLTQuOTIsMWMtMi4xOSwwLTQuMTMtMC40Ny01Ljg0LTEuNAoJCQkJYy0xLjcxLTAuOTMtMy4wNC0yLjI3LTQtNGMtMC45Ni0xLjczLTEuNDQtMy43Ni0xLjQ0LTYuMDhjMC0yLjMyLDAuNDctNC4zNSwxLjQyLTYuMDhjMC45NS0xLjczLDIuMjctMy4wNywzLjk4LTQKCQkJCWMxLjcxLTAuOTMsMy42Ny0xLjQsNS44OC0xLjRjMi4xNiwwLDQuMDgsMC40NSw1Ljc2LDEuMzZzMi45OSwyLjIsMy45NCwzLjg4YzAuOTUsMS42OCwxLjQyLDMuNjQsMS40Miw1Ljg4CgkJCQlDMzQzLjIsNzQuODgsMzQzLjE2LDc1LjU1LDM0My4wOCw3Ni4yNHogTTMzNi4yLDcyLjQ0YzAtMS4xNy0wLjQtMi4xMS0xLjItMi44Yy0wLjgtMC42OS0xLjgtMS4wNC0zLTEuMDQKCQkJCWMtMS4xNSwwLTIuMTEsMC4zMy0yLjksMWMtMC43OSwwLjY3LTEuMjcsMS42MS0xLjQ2LDIuODRIMzM2LjJ6Ii8+CgkJCTxwYXRoIGNsYXNzPSJzdDEiIGQ9Ik0zNTYuNjQsNjQuMjZjMS4yLTAuNzEsMi41My0xLjA2LDQtMS4wNnY3LjI0aC0xLjg4Yy0xLjcxLDAtMi45OSwwLjM3LTMuODQsMS4xcy0xLjI4LDIuMDItMS4yOCwzLjg2djEwLjM2CgkJCQloLTYuODRWNjMuNDRoNi44NHYzLjcyQzM1NC40NCw2NS45MywzNTUuNDQsNjQuOTcsMzU2LjY0LDY0LjI2eiIvPgoJCTwvZz4KCTwvZz4KPC9nPgo8ZyBpZD0iTGF5ZXJfNSI+CjwvZz4KPGcgaWQ9IkxheWVyXzEwIj4KCTxnPgoJCTxwYXRoIGNsYXNzPSJzdDAiIGQ9Ik00LjA5LDYyLjM1YzAuOTksMC4yLDIuMDksMC4yMywzLjM4LDAuMTFDNi41Miw1OC44LDYsNTQuOTYsNiw1MUM2LDI2LjE1LDI2LjE1LDYsNTEsNgoJCQljMjQuODUsMCw0NSwyMC4xNSw0NSw0NWMwLDMuOTYtMC41Miw3LjgtMS40OCwxMS40NWMxLjM2LDAuMTIsMi40MSwwLjA5LDMuMzgtMC4xMWwxLjg4LTAuMzhDMTAwLjU3LDU4LjQzLDEwMSw1NC43NywxMDEsNTEKCQkJYzAtMjcuNjEtMjIuMzktNTAtNTAtNTBDMjMuMzksMSwxLDIzLjM5LDEsNTFjMCwzLjc3LDAuNDMsNy40NCwxLjIyLDEwLjk3TDQuMDksNjIuMzV6Ii8+CgkJPHBhdGggY2xhc3M9InN0MCIgZD0iTTc5LjQ5LDkxLjEyYy0xLjQ1LTAuOTktMi42LTEuNzctNC4xNS0yLjI4QzY4LjMyLDkzLjM2LDU5Ljk3LDk2LDUxLDk2Yy04Ljk5LDAtMTcuMzYtMi42NS0yNC4zOS03LjE5CgkJCWMtMS41MSwwLjUyLTIuNjgsMS4zMS00LjE0LDIuM2MtMC4yMiwwLjE1LTAuNDUsMC4zLTAuNjgsMC40NkMzMC4wMSw5Ny41LDQwLjA5LDEwMSw1MSwxMDFjMTAuOSwwLDIwLjk3LTMuNSwyOS4xOS05LjQxCgkJCUM3OS45NSw5MS40Myw3OS43Miw5MS4yOCw3OS40OSw5MS4xMnoiLz4KCTwvZz4KPC9nPgo8ZyBpZD0iTGF5ZXJfMTUiPgoJPHBhdGggY2xhc3M9InN0MSIgZD0iTTguOCw3MC42M2M1LjgtMC42MSw4Ljg2LTIuNjksMTEuNTUtNC41MmMyLjU4LTEuNzUsNC44LTMuMjcsOS41LTMuNThjNC43LTAuMjIsNi45LDEuMDIsOS40NSwyLjQ2CgkJYzIuNjksMS41Myw1Ljc0LDMuMjUsMTEuNDIsMy4yNWMwLjA4LDAsMC4xNiwwLDAuMjUsMGM1LjkxLDAuMDUsOC45Ny0xLjcsMTEuNy0zLjI1YzIuNTUtMS40NCw0Ljc0LTIuNyw5LjQxLTIuNDcKCQljNC43NCwwLjMxLDYuOTYsMS44Miw5LjU0LDMuNThjMi42OSwxLjgzLDUuNzUsMy45MiwxMS41MSw0LjUyYzEuMzcsMC4xNywyLjU5LDAuMjIsMy42OSwwLjE4YzAuNzYtMS42NCwxLjQzLTMuMzMsMi4wMS01LjA3CgkJYy0xLjM3LDAuMjgtMi45OSwwLjM2LTUuMTYsMC4xYy00LjYtMC40OC02LjgtMS45OC05LjM0LTMuNzFjLTIuNzYtMS44OC01Ljg5LTQuMDEtMTEuOTgtNC40Yy02LjA5LTAuMjktOS4yNiwxLjUtMTIuMDUsMy4wOAoJCWMtMi41MywxLjQzLTQuNjcsMi42Ny05LjMzLDIuNjNjLTQuNTYsMC4wNS02Ljc2LTEuMTktOS4yOS0yLjYzYy0yLjc5LTEuNTgtNS45Ni0zLjM3LTEyLjA5LTMuMDhjLTYuMDUsMC4zOS05LjE4LDIuNTItMTEuOTQsNC40MQoJCWMtMi41NSwxLjczLTQuNzUsMy4yMy05LjM4LDMuNzJjLTIuMTMsMC4yNi0zLjczLDAuMTgtNS4wOS0wLjFjMC41OCwxLjczLDEuMjUsMy40MiwyLjAxLDUuMDZDNi4yNiw3MC44NCw3LjQ2LDcwLjc5LDguOCw3MC42M3oiCgkJLz4KPC9nPgo8ZyBpZD0iTGF5ZXJfMyI+Cgk8cG9seWdvbiBjbGFzcz0ic3QwIiBwb2ludHM9IjY2LDggMzMsNTUgNTAsNTUgCSIvPgoJPHBvbHlnb24gY2xhc3M9InN0MCIgcG9pbnRzPSIzNS42NCw5NCA2OC42NCw0NyA1MS42NCw0NyAJIi8+CjwvZz4KPGcgaWQ9IkxheWVyXzE0Ij4KCTxwYXRoIGNsYXNzPSJzdDEiIGQ9Ik03Mi4zNSw3OS45Yy02LjA5LTAuMjktOS4yNiwxLjUtMTIuMDUsMy4wOGMtMi41MywxLjQzLTQuNjcsMi42Ny05LjMzLDIuNjNjLTQuNTYsMC4wNS02Ljc2LTEuMi05LjI5LTIuNjIKCQljLTIuNzktMS41OC01Ljk2LTMuMzctMTIuMDktMy4wOGMtNi4wNSwwLjM5LTkuMTgsMi41Mi0xMS45NCw0LjRjLTAuNzcsMC41Mi0xLjUsMS4wMi0yLjI4LDEuNDhjMS4xOCwxLjE4LDIuNDMsMi4zLDMuNzIsMy4zNgoJCWMwLjQ0LTAuMjksMC44Ni0wLjU3LDEuMjctMC44NWMyLjU4LTEuNzUsNC44LTMuMjcsOS41LTMuNThjNC43LTAuMjIsNi45LDEuMDIsOS40NSwyLjQ2YzIuNjksMS41Myw1Ljc0LDMuMjUsMTEuNDEsMy4yNQoJCWMwLjA4LDAsMC4xNiwwLDAuMjUsMGM1LjkxLDAuMDQsOC45Ny0xLjcsMTEuNy0zLjI1YzIuNTUtMS40NCw0Ljc0LTIuNjksOS40MS0yLjQ3YzQuNzQsMC4zMSw2Ljk2LDEuODIsOS41NCwzLjU4CgkJYzAuNDEsMC4yOCwwLjg0LDAuNTcsMS4yOCwwLjg2YzEuMjktMS4wNiwyLjU0LTIuMTgsMy43Mi0zLjM2Yy0wLjc4LTAuNDYtMS41Mi0wLjk2LTIuMjktMS40OEM4MS41Nyw4Mi40Myw3OC40NCw4MC4yOSw3Mi4zNSw3OS45CgkJeiIvPgoJPHBhdGggY2xhc3M9InN0MSIgZD0iTTcyLjM1LDY5Yy02LjA3LTAuMjktOS4yNiwxLjUtMTIuMDUsMy4wOGMtMi40OSwxLjQxLTQuNjQsMi42My05LjEyLDIuNjNjLTAuMTQsMC0wLjI4LDAtMC40MywwCgkJYy00LjQ0LDAtNi41OS0xLjIyLTkuMDgtMi42MmMtMi43OS0xLjU4LTUuOTctMy4zNy0xMi4wOS0zLjA4Yy02LjA1LDAuMzktOS4xOCwyLjUyLTExLjk0LDQuNGMtMi41MiwxLjcxLTQuNywzLjItOS4yNCwzLjcKCQljMC45NiwxLjUxLDIuMDEsMi45NywzLjEyLDQuMzdjNC4xLTAuODgsNi41OS0yLjU3LDguODItNC4wOWMyLjU4LTEuNzUsNC44LTMuMjcsOS41LTMuNThjNC43LTAuMjIsNi45LDEuMDIsOS40NSwyLjQ2CgkJYzIuNzMsMS41NSw1LjgxLDMuMzEsMTEuNjYsMy4yNWM1Ljg2LDAuMDYsOC45Ny0xLjcsMTEuNy0zLjI1YzIuNTUtMS40NCw0Ljc1LTIuNyw5LjQxLTIuNDdjNC43NCwwLjMxLDYuOTYsMS44Miw5LjU0LDMuNTgKCQljMi4yNCwxLjUzLDQuNzQsMy4yMiw4Ljg0LDQuMDljMS4xMi0xLjQsMi4xNi0yLjg2LDMuMTItNC4zOGMtNC41My0wLjQ5LTYuNzItMS45OC05LjI1LTMuN0M4MS41Nyw3MS41Miw3OC40NCw2OS4zOSw3Mi4zNSw2OXoiLz4KPC9nPgo8L3N2Zz4K", "logo-wb.svg": "data:image/svg+xml;base64,Cgo8c3ZnIHdpZHRoPSIzNjIiIGhlaWdodD0iMTAyIiB2ZXJzaW9uPSIxLjEiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgeG1sbnM6eGxpbms9Imh0dHA6Ly93d3cudzMub3JnLzE5OTkveGxpbmsiIHg9IjBweCIgeT0iMHB4IgoJIHZpZXdCb3g9IjAgMCAzNjIuNDQgMTAyIiBzdHlsZT0iZW5hYmxlLWJhY2tncm91bmQ6bmV3IDAgMCAzNjIuNDQgMTAyOyIgeG1sOnNwYWNlPSJwcmVzZXJ2ZSI+CjxzdHlsZSB0eXBlPSJ0ZXh0L2NzcyI+Cgkuc3Qwe2ZpbGw6I0ZGRkZGRjt9Cgkuc3Qxe2ZpbGw6IzI0OTBFQjt9Cjwvc3R5bGU+CjxnIGlkPSJMYXllcl83Ij4KCTxnPgoJCTxnPgoJCQk8cGF0aCBjbGFzcz0ic3QwIiBkPSJNMTI2LjM0LDE3Ljc2YzIuMjEsMS4xNywzLjkzLDIuODIsNS4xNCw0Ljk0YzEuMjEsMi4xMiwxLjgyLDQuNTcsMS44Miw3LjM0YzAsMi43NS0wLjYxLDUuMTktMS44Miw3LjMyCgkJCQljLTEuMjEsMi4xMy0yLjkzLDMuNzktNS4xNiw0Ljk2Yy0yLjIzLDEuMTctNC44MSwxLjc2LTcuNzQsMS43NmgtMTAuNTJWMTZoMTAuNTJDMTIxLjU0LDE2LDEyNC4xMywxNi41OSwxMjYuMzQsMTcuNzZ6CgkJCQkgTTEyNC4xOCwzNi4wNGMxLjQ0LTEuNDEsMi4xNi0zLjQxLDIuMTYtNmMwLTIuNTktMC43Mi00LjYtMi4xNi02LjA0cy0zLjQ1LTIuMTYtNi4wNC0yLjE2aC0zLjI0djE2LjMyaDMuMjQKCQkJCUMxMjAuNzMsMzguMTYsMTIyLjc0LDM3LjQ2LDEyNC4xOCwzNi4wNHoiLz4KCQkJPHBhdGggY2xhc3M9InN0MCIgZD0iTTE1OS4xOCwyMS43NnYyMi4zMmgtNi44NHYtMy4wNGMtMC42OSwwLjk5LTEuNjMsMS43OC0yLjgyLDIuMzhjLTEuMTksMC42LTIuNSwwLjktMy45NCwwLjkKCQkJCWMtMS43MSwwLTMuMjEtMC4zOC00LjUyLTEuMTRjLTEuMzEtMC43Ni0yLjMyLTEuODYtMy4wNC0zLjNjLTAuNzItMS40NC0xLjA4LTMuMTMtMS4wOC01LjA4VjIxLjc2aDYuOHYxMi4xMgoJCQkJYzAsMS40OSwwLjM5LDIuNjUsMS4xNiwzLjQ4YzAuNzcsMC44MywxLjgxLDEuMjQsMy4xMiwxLjI0YzEuMzMsMCwyLjM5LTAuNDEsMy4xNi0xLjI0YzAuNzctMC44MywxLjE2LTEuOTksMS4xNi0zLjQ4VjIxLjc2CgkJCQlIMTU5LjE4eiIvPgoJCQk8cGF0aCBjbGFzcz0ic3QwIiBkPSJNMTc2LjU0LDM4LjI4djUuOGgtMy40OGMtMi40OCwwLTQuNDEtMC42MS01LjgtMS44MmMtMS4zOS0xLjIxLTIuMDgtMy4xOS0yLjA4LTUuOTR2LTguODhoLTIuNzJ2LTUuNjhoMi43MgoJCQkJdi01LjQ0aDYuODR2NS40NGg0LjQ4djUuNjhoLTQuNDh2OC45NmMwLDAuNjcsMC4xNiwxLjE1LDAuNDgsMS40NGMwLjMyLDAuMjksMC44NSwwLjQ0LDEuNiwwLjQ0SDE3Ni41NHoiLz4KCQkJPHBhdGggY2xhc3M9InN0MCIgZD0iTTE4MC40LDI2Ljg0YzAuOTUtMS43MywyLjI3LTMuMDcsMy45Ni00YzEuNjktMC45MywzLjYzLTEuNCw1LjgyLTEuNGMyLjgsMCw1LjE0LDAuNzMsNy4wMiwyLjIKCQkJCWMxLjg4LDEuNDcsMy4xMSwzLjUzLDMuNyw2LjJoLTcuMjhjLTAuNjEtMS43MS0xLjgtMi41Ni0zLjU2LTIuNTZjLTEuMjUsMC0yLjI1LDAuNDktMywxLjQ2Yy0wLjc1LDAuOTctMS4xMiwyLjM3LTEuMTIsNC4xOAoJCQkJYzAsMS44MSwwLjM3LDMuMjEsMS4xMiw0LjE4YzAuNzUsMC45NywxLjc1LDEuNDYsMywxLjQ2YzEuNzYsMCwyLjk1LTAuODUsMy41Ni0yLjU2aDcuMjhjLTAuNTksMi42MS0xLjgzLDQuNjctMy43Miw2LjE2CgkJCQljLTEuODksMS40OS00LjIzLDIuMjQtNywyLjI0Yy0yLjE5LDAtNC4xMy0wLjQ3LTUuODItMS40Yy0xLjY5LTAuOTMtMy4wMS0yLjI3LTMuOTYtNGMtMC45NS0xLjczLTEuNDItMy43Ni0xLjQyLTYuMDgKCQkJCUMxNzguOTgsMzAuNiwxNzkuNDYsMjguNTgsMTgwLjQsMjYuODR6Ii8+CgkJCTxwYXRoIGNsYXNzPSJzdDAiIGQ9Ik0yMjQuNDIsMjQuMDZjMS41NSwxLjY5LDIuMzIsNC4wMiwyLjMyLDYuOTh2MTMuMDRoLTYuOFYzMS45NmMwLTEuNDktMC4zOS0yLjY1LTEuMTYtMy40OAoJCQkJYy0wLjc3LTAuODMtMS44MS0xLjI0LTMuMTItMS4yNGMtMS4zMSwwLTIuMzUsMC40MS0zLjEyLDEuMjRjLTAuNzcsMC44My0xLjE2LDEuOTktMS4xNiwzLjQ4djEyLjEyaC02Ljg0di0yOS42aDYuODR2MTAuMjgKCQkJCWMwLjY5LTAuOTksMS42NC0xLjc3LDIuODQtMi4zNmMxLjItMC41OSwyLjU1LTAuODgsNC4wNC0wLjg4QzIyMC44MiwyMS41MiwyMjIuODgsMjIuMzcsMjI0LjQyLDI0LjA2eiIvPgoJCTwvZz4KCTwvZz4KPC9nPgo8ZyBpZD0iTGF5ZXJfOCI+Cgk8Zz4KCQk8Zz4KCQkJPHBhdGggY2xhc3M9InN0MSIgZD0iTTE0OC4zMiw1Ny42OEwxNDEsODUuNzZoLTguMjhsLTQuNDgtMTguNDhsLTQuNjQsMTguNDhoLTguMjhsLTcuMTItMjguMDhoNy4zMmw0LjA0LDIwLjQ0bDUtMjAuNDRoNy41MgoJCQkJbDQuOCwyMC40NGw0LjA4LTIwLjQ0SDE0OC4zMnoiLz4KCQkJPHBhdGggY2xhc3M9InN0MSIgZD0iTTE1MS43LDY4LjUyYzAuODctMS43MywyLjA1LTMuMDcsMy41NC00YzEuNDktMC45MywzLjE2LTEuNCw1LTEuNGMxLjU3LDAsMi45NSwwLjMyLDQuMTQsMC45NgoJCQkJYzEuMTksMC42NCwyLjEsMS40OCwyLjc0LDIuNTJ2LTMuMTZoNi44NHYyMi4zMmgtNi44NFY4Mi42Yy0wLjY3LDEuMDQtMS41OSwxLjg4LTIuNzgsMi41MmMtMS4xOSwwLjY0LTIuNTcsMC45Ni00LjE0LDAuOTYKCQkJCWMtMS44MSwwLTMuNDctMC40Ny00Ljk2LTEuNDJjLTEuNDktMC45NS0yLjY3LTIuMjktMy41NC00LjA0Yy0wLjg3LTEuNzUtMS4zLTMuNzctMS4zLTYuMDYKCQkJCUMxNTAuNCw3Mi4yNywxNTAuODQsNzAuMjUsMTUxLjcsNjguNTJ6IE0xNjUuNyw3MC41NmMtMC45NS0wLjk5LTIuMS0xLjQ4LTMuNDYtMS40OHMtMi41MSwwLjQ5LTMuNDYsMS40NgoJCQkJYy0wLjk1LDAuOTctMS40MiwyLjMxLTEuNDIsNC4wMmMwLDEuNzEsMC40NywzLjA2LDEuNDIsNC4wNmMwLjk1LDEsMi4xLDEuNSwzLjQ2LDEuNXMyLjUxLTAuNDksMy40Ni0xLjQ4CgkJCQljMC45NS0wLjk5LDEuNDItMi4zMywxLjQyLTQuMDRDMTY3LjEyLDcyLjg5LDE2Ni42NSw3MS41NSwxNjUuNyw3MC41NnoiLz4KCQkJPHBhdGggY2xhc3M9InN0MSIgZD0iTTE4OC45Niw3OS4zNmw0Ljg0LTE1LjkyaDcuMjhsLTcuOTIsMjIuMzJoLTguNDRsLTcuOTItMjIuMzJoNy4zMkwxODguOTYsNzkuMzZ6Ii8+CgkJCTxwYXRoIGNsYXNzPSJzdDEiIGQ9Ik0yMjQuODgsNzYuMjRIMjA5LjRjMC4xMSwxLjM5LDAuNTUsMi40NSwxLjM0LDMuMThzMS43NSwxLjEsMi45LDEuMWMxLjcxLDAsMi44OS0wLjcyLDMuNTYtMi4xNmg3LjI4CgkJCQljLTAuMzcsMS40Ny0xLjA1LDIuNzktMi4wMiwzLjk2Yy0wLjk3LDEuMTctMi4xOSwyLjA5LTMuNjYsMi43NmMtMS40NywwLjY3LTMuMTEsMS00LjkyLDFjLTIuMTksMC00LjEzLTAuNDctNS44NC0xLjQKCQkJCWMtMS43MS0wLjkzLTMuMDQtMi4yNy00LTRjLTAuOTYtMS43My0xLjQ0LTMuNzYtMS40NC02LjA4YzAtMi4zMiwwLjQ3LTQuMzUsMS40Mi02LjA4YzAuOTUtMS43MywyLjI3LTMuMDcsMy45OC00CgkJCQljMS43MS0wLjkzLDMuNjctMS40LDUuODgtMS40YzIuMTYsMCw0LjA4LDAuNDUsNS43NiwxLjM2YzEuNjgsMC45MSwyLjk5LDIuMiwzLjk0LDMuODhjMC45NSwxLjY4LDEuNDIsMy42NCwxLjQyLDUuODgKCQkJCUMyMjUsNzQuODgsMjI0Ljk2LDc1LjU1LDIyNC44OCw3Ni4yNHogTTIxOCw3Mi40NGMwLTEuMTctMC40LTIuMTEtMS4yLTIuOGMtMC44LTAuNjktMS44LTEuMDQtMy0xLjA0Yy0xLjE1LDAtMi4xMSwwLjMzLTIuOSwxCgkJCQljLTAuNzksMC42Ny0xLjI3LDEuNjEtMS40NiwyLjg0SDIxOHoiLz4KCQkJPHBhdGggY2xhc3M9InN0MSIgZD0iTTI1Ny4zNiw3MS4xOGMtMC43NSwxLjM1LTEuODksMi40My0zLjQ0LDMuMjZjLTEuNTUsMC44My0zLjQ3LDEuMjQtNS43NiwxLjI0aC00LjI0djEwLjA4aC02Ljg0VjU3LjY4CgkJCQloMTEuMDhjMi4yNCwwLDQuMTMsMC4zOSw1LjY4LDEuMTZjMS41NSwwLjc3LDIuNzEsMS44NCwzLjQ4LDMuMnMxLjE2LDIuOTIsMS4xNiw0LjY4QzI1OC40OCw2OC4zNSwyNTguMTEsNjkuODMsMjU3LjM2LDcxLjE4egoJCQkJIE0yNTAuNTYsNjkuMzJjMC42NC0wLjYxLDAuOTYtMS40OCwwLjk2LTIuNnMtMC4zMi0xLjk5LTAuOTYtMi42cy0xLjYxLTAuOTItMi45Mi0wLjkyaC0zLjcydjcuMDRoMy43MgoJCQkJQzI0OC45NSw3MC4yNCwyNDkuOTIsNjkuOTMsMjUwLjU2LDY5LjMyeiIvPgoJCQk8cGF0aCBjbGFzcz0ic3QxIiBkPSJNMjY2LjMsODQuNjhjLTEuNzUtMC45My0zLjEyLTIuMjctNC4xMi00Yy0xLTEuNzMtMS41LTMuNzYtMS41LTYuMDhjMC0yLjI5LDAuNTEtNC4zMSwxLjUyLTYuMDYKCQkJCWMxLjAxLTEuNzUsMi40LTMuMDksNC4xNi00LjAyYzEuNzYtMC45MywzLjczLTEuNCw1LjkyLTEuNHM0LjE2LDAuNDcsNS45MiwxLjRjMS43NiwwLjkzLDMuMTUsMi4yNyw0LjE2LDQuMDIKCQkJCWMxLjAxLDEuNzUsMS41MiwzLjc3LDEuNTIsNi4wNmMwLDIuMjktMC41MSw0LjMxLTEuNTQsNi4wNmMtMS4wMywxLjc1LTIuNDMsMy4wOS00LjIsNC4wMmMtMS43NywwLjkzLTMuNzUsMS40LTUuOTQsMS40CgkJCQlTMjY4LjA1LDg1LjYxLDI2Ni4zLDg0LjY4eiBNMjc1LjU0LDc4LjcyYzAuOTItMC45NiwxLjM4LTIuMzMsMS4zOC00LjEyYzAtMS43OS0wLjQ1LTMuMTYtMS4zNC00LjEyCgkJCQljLTAuODktMC45Ni0xLjk5LTEuNDQtMy4zLTEuNDRjLTEuMzMsMC0yLjQ0LDAuNDctMy4zMiwxLjQyYy0wLjg4LDAuOTUtMS4zMiwyLjMzLTEuMzIsNC4xNGMwLDEuNzksMC40MywzLjE2LDEuMyw0LjEyCgkJCQljMC44NywwLjk2LDEuOTUsMS40NCwzLjI2LDEuNDRTMjc0LjYyLDc5LjY4LDI3NS41NCw3OC43MnoiLz4KCQkJPHBhdGggY2xhc3M9InN0MSIgZD0iTTMxOS41Niw2My40NGwtNi4wNCwyMi4zMmgtNy41NmwtMy41Mi0xNC40OGwtMy42NCwxNC40OGgtNy41MmwtNi4wOC0yMi4zMmg2Ljg0bDMuMTYsMTUuOTZsMy43Ni0xNS45NgoJCQkJaDcuMjRsMy44LDE1Ljg4bDMuMTItMTUuODhIMzE5LjU2eiIvPgoJCQk8cGF0aCBjbGFzcz0ic3QxIiBkPSJNMzQzLjA4LDc2LjI0SDMyNy42YzAuMTEsMS4zOSwwLjU1LDIuNDUsMS4zNCwzLjE4YzAuNzksMC43MywxLjc1LDEuMSwyLjksMS4xYzEuNzEsMCwyLjg5LTAuNzIsMy41Ni0yLjE2CgkJCQloNy4yOGMtMC4zNywxLjQ3LTEuMDUsMi43OS0yLjAyLDMuOTZjLTAuOTcsMS4xNy0yLjE5LDIuMDktMy42NiwyLjc2Yy0xLjQ3LDAuNjctMy4xMSwxLTQuOTIsMWMtMi4xOSwwLTQuMTMtMC40Ny01Ljg0LTEuNAoJCQkJYy0xLjcxLTAuOTMtMy4wNC0yLjI3LTQtNGMtMC45Ni0xLjczLTEuNDQtMy43Ni0xLjQ0LTYuMDhjMC0yLjMyLDAuNDctNC4zNSwxLjQyLTYuMDhjMC45NS0xLjczLDIuMjctMy4wNywzLjk4LTQKCQkJCWMxLjcxLTAuOTMsMy42Ny0xLjQsNS44OC0xLjRjMi4xNiwwLDQuMDgsMC40NSw1Ljc2LDEuMzZzMi45OSwyLjIsMy45NCwzLjg4YzAuOTUsMS42OCwxLjQyLDMuNjQsMS40Miw1Ljg4CgkJCQlDMzQzLjIsNzQuODgsMzQzLjE2LDc1LjU1LDM0My4wOCw3Ni4yNHogTTMzNi4yLDcyLjQ0YzAtMS4xNy0wLjQtMi4xMS0xLjItMi44Yy0wLjgtMC42OS0xLjgtMS4wNC0zLTEuMDQKCQkJCWMtMS4xNSwwLTIuMTEsMC4zMy0yLjksMWMtMC43OSwwLjY3LTEuMjcsMS42MS0xLjQ2LDIuODRIMzM2LjJ6Ii8+CgkJCTxwYXRoIGNsYXNzPSJzdDEiIGQ9Ik0zNTYuNjQsNjQuMjZjMS4yLTAuNzEsMi41My0xLjA2LDQtMS4wNnY3LjI0aC0xLjg4Yy0xLjcxLDAtMi45OSwwLjM3LTMuODQsMS4xcy0xLjI4LDIuMDItMS4yOCwzLjg2djEwLjM2CgkJCQloLTYuODRWNjMuNDRoNi44NHYzLjcyQzM1NC40NCw2NS45MywzNTUuNDQsNjQuOTcsMzU2LjY0LDY0LjI2eiIvPgoJCTwvZz4KCTwvZz4KPC9nPgo8ZyBpZD0iTGF5ZXJfNSI+CjwvZz4KPGcgaWQ9IkxheWVyXzEwIj4KCTxnPgoJCTxwYXRoIGNsYXNzPSJzdDAiIGQ9Ik00LjA5LDYyLjM1YzAuOTksMC4yLDIuMDksMC4yMywzLjM4LDAuMTFDNi41Miw1OC44LDYsNTQuOTYsNiw1MUM2LDI2LjE1LDI2LjE1LDYsNTEsNgoJCQljMjQuODUsMCw0NSwyMC4xNSw0NSw0NWMwLDMuOTYtMC41Miw3LjgtMS40OCwxMS40NWMxLjM2LDAuMTIsMi40MSwwLjA5LDMuMzgtMC4xMWwxLjg4LTAuMzhDMTAwLjU3LDU4LjQzLDEwMSw1NC43NywxMDEsNTEKCQkJYzAtMjcuNjEtMjIuMzktNTAtNTAtNTBDMjMuMzksMSwxLDIzLjM5LDEsNTFjMCwzLjc3LDAuNDMsNy40NCwxLjIyLDEwLjk3TDQuMDksNjIuMzV6Ii8+CgkJPHBhdGggY2xhc3M9InN0MCIgZD0iTTc5LjQ5LDkxLjEyYy0xLjQ1LTAuOTktMi42LTEuNzctNC4xNS0yLjI4QzY4LjMyLDkzLjM2LDU5Ljk3LDk2LDUxLDk2Yy04Ljk5LDAtMTcuMzYtMi42NS0yNC4zOS03LjE5CgkJCWMtMS41MSwwLjUyLTIuNjgsMS4zMS00LjE0LDIuM2MtMC4yMiwwLjE1LTAuNDUsMC4zLTAuNjgsMC40NkMzMC4wMSw5Ny41LDQwLjA5LDEwMSw1MSwxMDFjMTAuOSwwLDIwLjk3LTMuNSwyOS4xOS05LjQxCgkJCUM3OS45NSw5MS40Myw3OS43Miw5MS4yOCw3OS40OSw5MS4xMnoiLz4KCTwvZz4KPC9nPgo8ZyBpZD0iTGF5ZXJfMTUiPgoJPHBhdGggY2xhc3M9InN0MSIgZD0iTTguOCw3MC42M2M1LjgtMC42MSw4Ljg2LTIuNjksMTEuNTUtNC41MmMyLjU4LTEuNzUsNC44LTMuMjcsOS41LTMuNThjNC43LTAuMjIsNi45LDEuMDIsOS40NSwyLjQ2CgkJYzIuNjksMS41Myw1Ljc0LDMuMjUsMTEuNDIsMy4yNWMwLjA4LDAsMC4xNiwwLDAuMjUsMGM1LjkxLDAuMDUsOC45Ny0xLjcsMTEuNy0zLjI1YzIuNTUtMS40NCw0Ljc0LTIuNyw5LjQxLTIuNDcKCQljNC43NCwwLjMxLDYuOTYsMS44Miw5LjU0LDMuNThjMi42OSwxLjgzLDUuNzUsMy45MiwxMS41MSw0LjUyYzEuMzcsMC4xNywyLjU5LDAuMjIsMy42OSwwLjE4YzAuNzYtMS42NCwxLjQzLTMuMzMsMi4wMS01LjA3CgkJYy0xLjM3LDAuMjgtMi45OSwwLjM2LTUuMTYsMC4xYy00LjYtMC40OC02LjgtMS45OC05LjM0LTMuNzFjLTIuNzYtMS44OC01Ljg5LTQuMDEtMTEuOTgtNC40Yy02LjA5LTAuMjktOS4yNiwxLjUtMTIuMDUsMy4wOAoJCWMtMi41MywxLjQzLTQuNjcsMi42Ny05LjMzLDIuNjNjLTQuNTYsMC4wNS02Ljc2LTEuMTktOS4yOS0yLjYzYy0yLjc5LTEuNTgtNS45Ni0zLjM3LTEyLjA5LTMuMDhjLTYuMDUsMC4zOS05LjE4LDIuNTItMTEuOTQsNC40MQoJCWMtMi41NSwxLjczLTQuNzUsMy4yMy05LjM4LDMuNzJjLTIuMTMsMC4yNi0zLjczLDAuMTgtNS4wOS0wLjFjMC41OCwxLjczLDEuMjUsMy40MiwyLjAxLDUuMDZDNi4yNiw3MC44NCw3LjQ2LDcwLjc5LDguOCw3MC42M3oiCgkJLz4KPC9nPgo8ZyBpZD0iTGF5ZXJfMyI+Cgk8cG9seWdvbiBjbGFzcz0ic3QwIiBwb2ludHM9IjY2LDggMzMsNTUgNTAsNTUgCSIvPgoJPHBvbHlnb24gY2xhc3M9InN0MCIgcG9pbnRzPSIzNS42NCw5NCA2OC42NCw0NyA1MS42NCw0NyAJIi8+CjwvZz4KPGcgaWQ9IkxheWVyXzE0Ij4KCTxwYXRoIGNsYXNzPSJzdDEiIGQ9Ik03Mi4zNSw3OS45Yy02LjA5LTAuMjktOS4yNiwxLjUtMTIuMDUsMy4wOGMtMi41MywxLjQzLTQuNjcsMi42Ny05LjMzLDIuNjNjLTQuNTYsMC4wNS02Ljc2LTEuMi05LjI5LTIuNjIKCQljLTIuNzktMS41OC01Ljk2LTMuMzctMTIuMDktMy4wOGMtNi4wNSwwLjM5LTkuMTgsMi41Mi0xMS45NCw0LjRjLTAuNzcsMC41Mi0xLjUsMS4wMi0yLjI4LDEuNDhjMS4xOCwxLjE4LDIuNDMsMi4zLDMuNzIsMy4zNgoJCWMwLjQ0LTAuMjksMC44Ni0wLjU3LDEuMjctMC44NWMyLjU4LTEuNzUsNC44LTMuMjcsOS41LTMuNThjNC43LTAuMjIsNi45LDEuMDIsOS40NSwyLjQ2YzIuNjksMS41Myw1Ljc0LDMuMjUsMTEuNDEsMy4yNQoJCWMwLjA4LDAsMC4xNiwwLDAuMjUsMGM1LjkxLDAuMDQsOC45Ny0xLjcsMTEuNy0zLjI1YzIuNTUtMS40NCw0Ljc0LTIuNjksOS40MS0yLjQ3YzQuNzQsMC4zMSw2Ljk2LDEuODIsOS41NCwzLjU4CgkJYzAuNDEsMC4yOCwwLjg0LDAuNTcsMS4yOCwwLjg2YzEuMjktMS4wNiwyLjU0LTIuMTgsMy43Mi0zLjM2Yy0wLjc4LTAuNDYtMS41Mi0wLjk2LTIuMjktMS40OEM4MS41Nyw4Mi40Myw3OC40NCw4MC4yOSw3Mi4zNSw3OS45CgkJeiIvPgoJPHBhdGggY2xhc3M9InN0MSIgZD0iTTcyLjM1LDY5Yy02LjA3LTAuMjktOS4yNiwxLjUtMTIuMDUsMy4wOGMtMi40OSwxLjQxLTQuNjQsMi42My05LjEyLDIuNjNjLTAuMTQsMC0wLjI4LDAtMC40MywwCgkJYy00LjQ0LDAtNi41OS0xLjIyLTkuMDgtMi42MmMtMi43OS0xLjU4LTUuOTctMy4zNy0xMi4wOS0zLjA4Yy02LjA1LDAuMzktOS4xOCwyLjUyLTExLjk0LDQuNGMtMi41MiwxLjcxLTQuNywzLjItOS4yNCwzLjcKCQljMC45NiwxLjUxLDIuMDEsMi45NywzLjEyLDQuMzdjNC4xLTAuODgsNi41OS0yLjU3LDguODItNC4wOWMyLjU4LTEuNzUsNC44LTMuMjcsOS41LTMuNThjNC43LTAuMjIsNi45LDEuMDIsOS40NSwyLjQ2CgkJYzIuNzMsMS41NSw1LjgxLDMuMzEsMTEuNjYsMy4yNWM1Ljg2LDAuMDYsOC45Ny0xLjcsMTEuNy0zLjI1YzIuNTUtMS40NCw0Ljc1LTIuNyw5LjQxLTIuNDdjNC43NCwwLjMxLDYuOTYsMS44Miw5LjU0LDMuNTgKCQljMi4yNCwxLjUzLDQuNzQsMy4yMiw4Ljg0LDQuMDljMS4xMi0xLjQsMi4xNi0yLjg2LDMuMTItNC4zOGMtNC41My0wLjQ5LTYuNzItMS45OC05LjI1LTMuN0M4MS41Nyw3MS41Miw3OC40NCw2OS4zOSw3Mi4zNSw2OXoiLz4KPC9nPgo8L3N2Zz4K", "logo-allwit.svg": "data:image/svg+xml;base64,Cgo8c3ZnIHdpZHRoPSIzNjIiIGhlaWdodD0iMTAyIiB2ZXJzaW9uPSIxLjEiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgeG1sbnM6eGxpbms9Imh0dHA6Ly93d3cudzMub3JnLzE5OTkveGxpbmsiIHg9IjBweCIgeT0iMHB4IgoJIHZpZXdCb3g9IjAgMCAzNjIuNDQgMTAyIiBzdHlsZT0iZW5hYmxlLWJhY2tncm91bmQ6bmV3IDAgMCAzNjIuNDQgMTAyOyIgeG1sOnNwYWNlPSJwcmVzZXJ2ZSI+CjxzdHlsZSB0eXBlPSJ0ZXh0L2NzcyI+Cgkuc3Qwe2ZpbGw6I0ZGRkZGRjt9Cgkuc3Qxe2ZpbGw6I0ZGRkZGRjt9Cjwvc3R5bGU+CjxnIGlkPSJMYXllcl83Ij4KCTxnPgoJCTxnPgoJCQk8cGF0aCBjbGFzcz0ic3QwIiBkPSJNMTI2LjM0LDE3Ljc2YzIuMjEsMS4xNywzLjkzLDIuODIsNS4xNCw0Ljk0YzEuMjEsMi4xMiwxLjgyLDQuNTcsMS44Miw3LjM0YzAsMi43NS0wLjYxLDUuMTktMS44Miw3LjMyCgkJCQljLTEuMjEsMi4xMy0yLjkzLDMuNzktNS4xNiw0Ljk2Yy0yLjIzLDEuMTctNC44MSwxLjc2LTcuNzQsMS43NmgtMTAuNTJWMTZoMTAuNTJDMTIxLjU0LDE2LDEyNC4xMywxNi41OSwxMjYuMzQsMTcuNzZ6CgkJCQkgTTEyNC4xOCwzNi4wNGMxLjQ0LTEuNDEsMi4xNi0zLjQxLDIuMTYtNmMwLTIuNTktMC43Mi00LjYtMi4xNi02LjA0cy0zLjQ1LTIuMTYtNi4wNC0yLjE2aC0zLjI0djE2LjMyaDMuMjQKCQkJCUMxMjAuNzMsMzguMTYsMTIyLjc0LDM3LjQ2LDEyNC4xOCwzNi4wNHoiLz4KCQkJPHBhdGggY2xhc3M9InN0MCIgZD0iTTE1OS4xOCwyMS43NnYyMi4zMmgtNi44NHYtMy4wNGMtMC42OSwwLjk5LTEuNjMsMS43OC0yLjgyLDIuMzhjLTEuMTksMC42LTIuNSwwLjktMy45NCwwLjkKCQkJCWMtMS43MSwwLTMuMjEtMC4zOC00LjUyLTEuMTRjLTEuMzEtMC43Ni0yLjMyLTEuODYtMy4wNC0zLjNjLTAuNzItMS40NC0xLjA4LTMuMTMtMS4wOC01LjA4VjIxLjc2aDYuOHYxMi4xMgoJCQkJYzAsMS40OSwwLjM5LDIuNjUsMS4xNiwzLjQ4YzAuNzcsMC44MywxLjgxLDEuMjQsMy4xMiwxLjI0YzEuMzMsMCwyLjM5LTAuNDEsMy4xNi0xLjI0YzAuNzctMC44MywxLjE2LTEuOTksMS4xNi0zLjQ4VjIxLjc2CgkJCQlIMTU5LjE4eiIvPgoJCQk8cGF0aCBjbGFzcz0ic3QwIiBkPSJNMTc2LjU0LDM4LjI4djUuOGgtMy40OGMtMi40OCwwLTQuNDEtMC42MS01LjgtMS44MmMtMS4zOS0xLjIxLTIuMDgtMy4xOS0yLjA4LTUuOTR2LTguODhoLTIuNzJ2LTUuNjhoMi43MgoJCQkJdi01LjQ0aDYuODR2NS40NGg0LjQ4djUuNjhoLTQuNDh2OC45NmMwLDAuNjcsMC4xNiwxLjE1LDAuNDgsMS40NGMwLjMyLDAuMjksMC44NSwwLjQ0LDEuNiwwLjQ0SDE3Ni41NHoiLz4KCQkJPHBhdGggY2xhc3M9InN0MCIgZD0iTTE4MC40LDI2Ljg0YzAuOTUtMS43MywyLjI3LTMuMDcsMy45Ni00YzEuNjktMC45MywzLjYzLTEuNCw1LjgyLTEuNGMyLjgsMCw1LjE0LDAuNzMsNy4wMiwyLjIKCQkJCWMxLjg4LDEuNDcsMy4xMSwzLjUzLDMuNyw2LjJoLTcuMjhjLTAuNjEtMS43MS0xLjgtMi41Ni0zLjU2LTIuNTZjLTEuMjUsMC0yLjI1LDAuNDktMywxLjQ2Yy0wLjc1LDAuOTctMS4xMiwyLjM3LTEuMTIsNC4xOAoJCQkJYzAsMS44MSwwLjM3LDMuMjEsMS4xMiw0LjE4YzAuNzUsMC45NywxLjc1LDEuNDYsMywxLjQ2YzEuNzYsMCwyLjk1LTAuODUsMy41Ni0yLjU2aDcuMjhjLTAuNTksMi42MS0xLjgzLDQuNjctMy43Miw2LjE2CgkJCQljLTEuODksMS40OS00LjIzLDIuMjQtNywyLjI0Yy0yLjE5LDAtNC4xMy0wLjQ3LTUuODItMS40Yy0xLjY5LTAuOTMtMy4wMS0yLjI3LTMuOTYtNGMtMC45NS0xLjczLTEuNDItMy43Ni0xLjQyLTYuMDgKCQkJCUMxNzguOTgsMzAuNiwxNzkuNDYsMjguNTgsMTgwLjQsMjYuODR6Ii8+CgkJCTxwYXRoIGNsYXNzPSJzdDAiIGQ9Ik0yMjQuNDIsMjQuMDZjMS41NSwxLjY5LDIuMzIsNC4wMiwyLjMyLDYuOTh2MTMuMDRoLTYuOFYzMS45NmMwLTEuNDktMC4zOS0yLjY1LTEuMTYtMy40OAoJCQkJYy0wLjc3LTAuODMtMS44MS0xLjI0LTMuMTItMS4yNGMtMS4zMSwwLTIuMzUsMC40MS0zLjEyLDEuMjRjLTAuNzcsMC44My0xLjE2LDEuOTktMS4xNiwzLjQ4djEyLjEyaC02Ljg0di0yOS42aDYuODR2MTAuMjgKCQkJCWMwLjY5LTAuOTksMS42NC0xLjc3LDIuODQtMi4zNmMxLjItMC41OSwyLjU1LTAuODgsNC4wNC0wLjg4QzIyMC44MiwyMS41MiwyMjIuODgsMjIuMzcsMjI0LjQyLDI0LjA2eiIvPgoJCTwvZz4KCTwvZz4KPC9nPgo8ZyBpZD0iTGF5ZXJfOCI+Cgk8Zz4KCQk8Zz4KCQkJPHBhdGggY2xhc3M9InN0MSIgZD0iTTE0OC4zMiw1Ny42OEwxNDEsODUuNzZoLTguMjhsLTQuNDgtMTguNDhsLTQuNjQsMTguNDhoLTguMjhsLTcuMTItMjguMDhoNy4zMmw0LjA0LDIwLjQ0bDUtMjAuNDRoNy41MgoJCQkJbDQuOCwyMC40NGw0LjA4LTIwLjQ0SDE0OC4zMnoiLz4KCQkJPHBhdGggY2xhc3M9InN0MSIgZD0iTTE1MS43LDY4LjUyYzAuODctMS43MywyLjA1LTMuMDcsMy41NC00YzEuNDktMC45MywzLjE2LTEuNCw1LTEuNGMxLjU3LDAsMi45NSwwLjMyLDQuMTQsMC45NgoJCQkJYzEuMTksMC42NCwyLjEsMS40OCwyLjc0LDIuNTJ2LTMuMTZoNi44NHYyMi4zMmgtNi44NFY4Mi42Yy0wLjY3LDEuMDQtMS41OSwxLjg4LTIuNzgsMi41MmMtMS4xOSwwLjY0LTIuNTcsMC45Ni00LjE0LDAuOTYKCQkJCWMtMS44MSwwLTMuNDctMC40Ny00Ljk2LTEuNDJjLTEuNDktMC45NS0yLjY3LTIuMjktMy41NC00LjA0Yy0wLjg3LTEuNzUtMS4zLTMuNzctMS4zLTYuMDYKCQkJCUMxNTAuNCw3Mi4yNywxNTAuODQsNzAuMjUsMTUxLjcsNjguNTJ6IE0xNjUuNyw3MC41NmMtMC45NS0wLjk5LTIuMS0xLjQ4LTMuNDYtMS40OHMtMi41MSwwLjQ5LTMuNDYsMS40NgoJCQkJYy0wLjk1LDAuOTctMS40MiwyLjMxLTEuNDIsNC4wMmMwLDEuNzEsMC40NywzLjA2LDEuNDIsNC4wNmMwLjk1LDEsMi4xLDEuNSwzLjQ2LDEuNXMyLjUxLTAuNDksMy40Ni0xLjQ4CgkJCQljMC45NS0wLjk5LDEuNDItMi4zMywxLjQyLTQuMDRDMTY3LjEyLDcyLjg5LDE2Ni42NSw3MS41NSwxNjUuNyw3MC41NnoiLz4KCQkJPHBhdGggY2xhc3M9InN0MSIgZD0iTTE4OC45Niw3OS4zNmw0Ljg0LTE1LjkyaDcuMjhsLTcuOTIsMjIuMzJoLTguNDRsLTcuOTItMjIuMzJoNy4zMkwxODguOTYsNzkuMzZ6Ii8+CgkJCTxwYXRoIGNsYXNzPSJzdDEiIGQ9Ik0yMjQuODgsNzYuMjRIMjA5LjRjMC4xMSwxLjM5LDAuNTUsMi40NSwxLjM0LDMuMThzMS43NSwxLjEsMi45LDEuMWMxLjcxLDAsMi44OS0wLjcyLDMuNTYtMi4xNmg3LjI4CgkJCQljLTAuMzcsMS40Ny0xLjA1LDIuNzktMi4wMiwzLjk2Yy0wLjk3LDEuMTctMi4xOSwyLjA5LTMuNjYsMi43NmMtMS40NywwLjY3LTMuMTEsMS00LjkyLDFjLTIuMTksMC00LjEzLTAuNDctNS44NC0xLjQKCQkJCWMtMS43MS0wLjkzLTMuMDQtMi4yNy00LTRjLTAuOTYtMS43My0xLjQ0LTMuNzYtMS40NC02LjA4YzAtMi4zMiwwLjQ3LTQuMzUsMS40Mi02LjA4YzAuOTUtMS43MywyLjI3LTMuMDcsMy45OC00CgkJCQljMS43MS0wLjkzLDMuNjctMS40LDUuODgtMS40YzIuMTYsMCw0LjA4LDAuNDUsNS43NiwxLjM2YzEuNjgsMC45MSwyLjk5LDIuMiwzLjk0LDMuODhjMC45NSwxLjY4LDEuNDIsMy42NCwxLjQyLDUuODgKCQkJCUMyMjUsNzQuODgsMjI0Ljk2LDc1LjU1LDIyNC44OCw3Ni4yNHogTTIxOCw3Mi40NGMwLTEuMTctMC40LTIuMTEtMS4yLTIuOGMtMC44LTAuNjktMS44LTEuMDQtMy0xLjA0Yy0xLjE1LDAtMi4xMSwwLjMzLTIuOSwxCgkJCQljLTAuNzksMC42Ny0xLjI3LDEuNjEtMS40NiwyLjg0SDIxOHoiLz4KCQkJPHBhdGggY2xhc3M9InN0MSIgZD0iTTI1Ny4zNiw3MS4xOGMtMC43NSwxLjM1LTEuODksMi40My0zLjQ0LDMuMjZjLTEuNTUsMC44My0zLjQ3LDEuMjQtNS43NiwxLjI0aC00LjI0djEwLjA4aC02Ljg0VjU3LjY4CgkJCQloMTEuMDhjMi4yNCwwLDQuMTMsMC4zOSw1LjY4LDEuMTZjMS41NSwwLjc3LDIuNzEsMS44NCwzLjQ4LDMuMnMxLjE2LDIuOTIsMS4xNiw0LjY4QzI1OC40OCw2OC4zNSwyNTguMTEsNjkuODMsMjU3LjM2LDcxLjE4egoJCQkJIE0yNTAuNTYsNjkuMzJjMC42NC0wLjYxLDAuOTYtMS40OCwwLjk2LTIuNnMtMC4zMi0xLjk5LTAuOTYtMi42cy0xLjYxLTAuOTItMi45Mi0wLjkyaC0zLjcydjcuMDRoMy43MgoJCQkJQzI0OC45NSw3MC4yNCwyNDkuOTIsNjkuOTMsMjUwLjU2LDY5LjMyeiIvPgoJCQk8cGF0aCBjbGFzcz0ic3QxIiBkPSJNMjY2LjMsODQuNjhjLTEuNzUtMC45My0zLjEyLTIuMjctNC4xMi00Yy0xLTEuNzMtMS41LTMuNzYtMS41LTYuMDhjMC0yLjI5LDAuNTEtNC4zMSwxLjUyLTYuMDYKCQkJCWMxLjAxLTEuNzUsMi40LTMuMDksNC4xNi00LjAyYzEuNzYtMC45MywzLjczLTEuNCw1LjkyLTEuNHM0LjE2LDAuNDcsNS45MiwxLjRjMS43NiwwLjkzLDMuMTUsMi4yNyw0LjE2LDQuMDIKCQkJCWMxLjAxLDEuNzUsMS41MiwzLjc3LDEuNTIsNi4wNmMwLDIuMjktMC41MSw0LjMxLTEuNTQsNi4wNmMtMS4wMywxLjc1LTIuNDMsMy4wOS00LjIsNC4wMmMtMS43NywwLjkzLTMuNzUsMS40LTUuOTQsMS40CgkJCQlTMjY4LjA1LDg1LjYxLDI2Ni4zLDg0LjY4eiBNMjc1LjU0LDc4LjcyYzAuOTItMC45NiwxLjM4LTIuMzMsMS4zOC00LjEyYzAtMS43OS0wLjQ1LTMuMTYtMS4zNC00LjEyCgkJCQljLTAuODktMC45Ni0xLjk5LTEuNDQtMy4zLTEuNDRjLTEuMzMsMC0yLjQ0LDAuNDctMy4zMiwxLjQyYy0wLjg4LDAuOTUtMS4zMiwyLjMzLTEuMzIsNC4xNGMwLDEuNzksMC40MywzLjE2LDEuMyw0LjEyCgkJCQljMC44NywwLjk2LDEuOTUsMS40NCwzLjI2LDEuNDRTMjc0LjYyLDc5LjY4LDI3NS41NCw3OC43MnoiLz4KCQkJPHBhdGggY2xhc3M9InN0MSIgZD0iTTMxOS41Niw2My40NGwtNi4wNCwyMi4zMmgtNy41NmwtMy41Mi0xNC40OGwtMy42NCwxNC40OGgtNy41MmwtNi4wOC0yMi4zMmg2Ljg0bDMuMTYsMTUuOTZsMy43Ni0xNS45NgoJCQkJaDcuMjRsMy44LDE1Ljg4bDMuMTItMTUuODhIMzE5LjU2eiIvPgoJCQk8cGF0aCBjbGFzcz0ic3QxIiBkPSJNMzQzLjA4LDc2LjI0SDMyNy42YzAuMTEsMS4zOSwwLjU1LDIuNDUsMS4zNCwzLjE4YzAuNzksMC43MywxLjc1LDEuMSwyLjksMS4xYzEuNzEsMCwyLjg5LTAuNzIsMy41Ni0yLjE2CgkJCQloNy4yOGMtMC4zNywxLjQ3LTEuMDUsMi43OS0yLjAyLDMuOTZjLTAuOTcsMS4xNy0yLjE5LDIuMDktMy42NiwyLjc2Yy0xLjQ3LDAuNjctMy4xMSwxLTQuOTIsMWMtMi4xOSwwLTQuMTMtMC40Ny01Ljg0LTEuNAoJCQkJYy0xLjcxLTAuOTMtMy4wNC0yLjI3LTQtNGMtMC45Ni0xLjczLTEuNDQtMy43Ni0xLjQ0LTYuMDhjMC0yLjMyLDAuNDctNC4zNSwxLjQyLTYuMDhjMC45NS0xLjczLDIuMjctMy4wNywzLjk4LTQKCQkJCWMxLjcxLTAuOTMsMy42Ny0xLjQsNS44OC0xLjRjMi4xNiwwLDQuMDgsMC40NSw1Ljc2LDEuMzZzMi45OSwyLjIsMy45NCwzLjg4YzAuOTUsMS42OCwxLjQyLDMuNjQsMS40Miw1Ljg4CgkJCQlDMzQzLjIsNzQuODgsMzQzLjE2LDc1LjU1LDM0My4wOCw3Ni4yNHogTTMzNi4yLDcyLjQ0YzAtMS4xNy0wLjQtMi4xMS0xLjItMi44Yy0wLjgtMC42OS0xLjgtMS4wNC0zLTEuMDQKCQkJCWMtMS4xNSwwLTIuMTEsMC4zMy0yLjksMWMtMC43OSwwLjY3LTEuMjcsMS42MS0xLjQ2LDIuODRIMzM2LjJ6Ii8+CgkJCTxwYXRoIGNsYXNzPSJzdDEiIGQ9Ik0zNTYuNjQsNjQuMjZjMS4yLTAuNzEsMi41My0xLjA2LDQtMS4wNnY3LjI0aC0xLjg4Yy0xLjcxLDAtMi45OSwwLjM3LTMuODQsMS4xcy0xLjI4LDIuMDItMS4yOCwzLjg2djEwLjM2CgkJCQloLTYuODRWNjMuNDRoNi44NHYzLjcyQzM1NC40NCw2NS45MywzNTUuNDQsNjQuOTcsMzU2LjY0LDY0LjI2eiIvPgoJCTwvZz4KCTwvZz4KPC9nPgo8ZyBpZD0iTGF5ZXJfNSI+CjwvZz4KPGcgaWQ9IkxheWVyXzEwIj4KCTxnPgoJCTxwYXRoIGNsYXNzPSJzdDAiIGQ9Ik00LjA5LDYyLjM1YzAuOTksMC4yLDIuMDksMC4yMywzLjM4LDAuMTFDNi41Miw1OC44LDYsNTQuOTYsNiw1MUM2LDI2LjE1LDI2LjE1LDYsNTEsNgoJCQljMjQuODUsMCw0NSwyMC4xNSw0NSw0NWMwLDMuOTYtMC41Miw3LjgtMS40OCwxMS40NWMxLjM2LDAuMTIsMi40MSwwLjA5LDMuMzgtMC4xMWwxLjg4LTAuMzhDMTAwLjU3LDU4LjQzLDEwMSw1NC43NywxMDEsNTEKCQkJYzAtMjcuNjEtMjIuMzktNTAtNTAtNTBDMjMuMzksMSwxLDIzLjM5LDEsNTFjMCwzLjc3LDAuNDMsNy40NCwxLjIyLDEwLjk3TDQuMDksNjIuMzV6Ii8+CgkJPHBhdGggY2xhc3M9InN0MCIgZD0iTTc5LjQ5LDkxLjEyYy0xLjQ1LTAuOTktMi42LTEuNzctNC4xNS0yLjI4QzY4LjMyLDkzLjM2LDU5Ljk3LDk2LDUxLDk2Yy04Ljk5LDAtMTcuMzYtMi42NS0yNC4zOS03LjE5CgkJCWMtMS41MSwwLjUyLTIuNjgsMS4zMS00LjE0LDIuM2MtMC4yMiwwLjE1LTAuNDUsMC4zLTAuNjgsMC40NkMzMC4wMSw5Ny41LDQwLjA5LDEwMSw1MSwxMDFjMTAuOSwwLDIwLjk3LTMuNSwyOS4xOS05LjQxCgkJCUM3OS45NSw5MS40Myw3OS43Miw5MS4yOCw3OS40OSw5MS4xMnoiLz4KCTwvZz4KPC9nPgo8ZyBpZD0iTGF5ZXJfMTUiPgoJPHBhdGggY2xhc3M9InN0MSIgZD0iTTguOCw3MC42M2M1LjgtMC42MSw4Ljg2LTIuNjksMTEuNTUtNC41MmMyLjU4LTEuNzUsNC44LTMuMjcsOS41LTMuNThjNC43LTAuMjIsNi45LDEuMDIsOS40NSwyLjQ2CgkJYzIuNjksMS41Myw1Ljc0LDMuMjUsMTEuNDIsMy4yNWMwLjA4LDAsMC4xNiwwLDAuMjUsMGM1LjkxLDAuMDUsOC45Ny0xLjcsMTEuNy0zLjI1YzIuNTUtMS40NCw0Ljc0LTIuNyw5LjQxLTIuNDcKCQljNC43NCwwLjMxLDYuOTYsMS44Miw5LjU0LDMuNThjMi42OSwxLjgzLDUuNzUsMy45MiwxMS41MSw0LjUyYzEuMzcsMC4xNywyLjU5LDAuMjIsMy42OSwwLjE4YzAuNzYtMS42NCwxLjQzLTMuMzMsMi4wMS01LjA3CgkJYy0xLjM3LDAuMjgtMi45OSwwLjM2LTUuMTYsMC4xYy00LjYtMC40OC02LjgtMS45OC05LjM0LTMuNzFjLTIuNzYtMS44OC01Ljg5LTQuMDEtMTEuOTgtNC40Yy02LjA5LTAuMjktOS4yNiwxLjUtMTIuMDUsMy4wOAoJCWMtMi41MywxLjQzLTQuNjcsMi42Ny05LjMzLDIuNjNjLTQuNTYsMC4wNS02Ljc2LTEuMTktOS4yOS0yLjYzYy0yLjc5LTEuNTgtNS45Ni0zLjM3LTEyLjA5LTMuMDhjLTYuMDUsMC4zOS05LjE4LDIuNTItMTEuOTQsNC40MQoJCWMtMi41NSwxLjczLTQuNzUsMy4yMy05LjM4LDMuNzJjLTIuMTMsMC4yNi0zLjczLDAuMTgtNS4wOS0wLjFjMC41OCwxLjczLDEuMjUsMy40MiwyLjAxLDUuMDZDNi4yNiw3MC44NCw3LjQ2LDcwLjc5LDguOCw3MC42M3oiCgkJLz4KPC9nPgo8ZyBpZD0iTGF5ZXJfMyI+Cgk8cG9seWdvbiBjbGFzcz0ic3QwIiBwb2ludHM9IjY2LDggMzMsNTUgNTAsNTUgCSIvPgoJPHBvbHlnb24gY2xhc3M9InN0MCIgcG9pbnRzPSIzNS42NCw5NCA2OC42NCw0NyA1MS42NCw0NyAJIi8+CjwvZz4KPGcgaWQ9IkxheWVyXzE0Ij4KCTxwYXRoIGNsYXNzPSJzdDEiIGQ9Ik03Mi4zNSw3OS45Yy02LjA5LTAuMjktOS4yNiwxLjUtMTIuMDUsMy4wOGMtMi41MywxLjQzLTQuNjcsMi42Ny05LjMzLDIuNjNjLTQuNTYsMC4wNS02Ljc2LTEuMi05LjI5LTIuNjIKCQljLTIuNzktMS41OC01Ljk2LTMuMzctMTIuMDktMy4wOGMtNi4wNSwwLjM5LTkuMTgsMi41Mi0xMS45NCw0LjRjLTAuNzcsMC41Mi0xLjUsMS4wMi0yLjI4LDEuNDhjMS4xOCwxLjE4LDIuNDMsMi4zLDMuNzIsMy4zNgoJCWMwLjQ0LTAuMjksMC44Ni0wLjU3LDEuMjctMC44NWMyLjU4LTEuNzUsNC44LTMuMjcsOS41LTMuNThjNC43LTAuMjIsNi45LDEuMDIsOS40NSwyLjQ2YzIuNjksMS41Myw1Ljc0LDMuMjUsMTEuNDEsMy4yNQoJCWMwLjA4LDAsMC4xNiwwLDAuMjUsMGM1LjkxLDAuMDQsOC45Ny0xLjcsMTEuNy0zLjI1YzIuNTUtMS40NCw0Ljc0LTIuNjksOS40MS0yLjQ3YzQuNzQsMC4zMSw2Ljk2LDEuODIsOS41NCwzLjU4CgkJYzAuNDEsMC4yOCwwLjg0LDAuNTcsMS4yOCwwLjg2YzEuMjktMS4wNiwyLjU0LTIuMTgsMy43Mi0zLjM2Yy0wLjc4LTAuNDYtMS41Mi0wLjk2LTIuMjktMS40OEM4MS41Nyw4Mi40Myw3OC40NCw4MC4yOSw3Mi4zNSw3OS45CgkJeiIvPgoJPHBhdGggY2xhc3M9InN0MSIgZD0iTTcyLjM1LDY5Yy02LjA3LTAuMjktOS4yNiwxLjUtMTIuMDUsMy4wOGMtMi40OSwxLjQxLTQuNjQsMi42My05LjEyLDIuNjNjLTAuMTQsMC0wLjI4LDAtMC40MywwCgkJYy00LjQ0LDAtNi41OS0xLjIyLTkuMDgtMi42MmMtMi43OS0xLjU4LTUuOTctMy4zNy0xMi4wOS0zLjA4Yy02LjA1LDAuMzktOS4xOCwyLjUyLTExLjk0LDQuNGMtMi41MiwxLjcxLTQuNywzLjItOS4yNCwzLjcKCQljMC45NiwxLjUxLDIuMDEsMi45NywzLjEyLDQuMzdjNC4xLTAuODgsNi41OS0yLjU3LDguODItNC4wOWMyLjU4LTEuNzUsNC44LTMuMjcsOS41LTMuNThjNC43LTAuMjIsNi45LDEuMDIsOS40NSwyLjQ2CgkJYzIuNzMsMS41NSw1LjgxLDMuMzEsMTEuNjYsMy4yNWM1Ljg2LDAuMDYsOC45Ny0xLjcsMTEuNy0zLjI1YzIuNTUtMS40NCw0Ljc1LTIuNyw5LjQxLTIuNDdjNC43NCwwLjMxLDYuOTYsMS44Miw5LjU0LDMuNTgKCQljMi4yNCwxLjUzLDQuNzQsMy4yMiw4Ljg0LDQuMDljMS4xMi0xLjQsMi4xNi0yLjg2LDMuMTItNC4zOGMtNC41My0wLjQ5LTYuNzItMS45OC05LjI1LTMuN0M4MS41Nyw3MS41Miw3OC40NCw2OS4zOSw3Mi4zNSw2OXoiLz4KPC9nPgo8L3N2Zz4K"};
+const DRUM_DESIGNS=[{"bg": "#2490EB", "svg": "<rect x=\"10\" y=\"10\" width=\"300\" height=\"220\" fill=\"#2490EB\"/>\n<rect x=\"40\" y=\"38\" width=\"240\" height=\"164\" rx=\"8\" fill=\"#FF8000\" stroke=\"#fff\" stroke-width=\"4\"/>\n<text x=\"160\" y=\"66\" text-anchor=\"middle\" font-family=\"Arial Narrow, Helvetica Neue, Arial, sans-serif\" font-weight=\"bold\" font-size=\"15\" fill=\"#fff\" letter-spacing=\"3\">PREMIUM GRADE</text>\n<text x=\"160\" y=\"104\" text-anchor=\"middle\" font-family=\"Arial Black, Impact, Helvetica Neue, Arial, sans-serif\" font-weight=\"900\" font-size=\"36\" fill=\"#0B3C8C\">WAVE CRUDE</text>\n<text x=\"160\" y=\"124\" text-anchor=\"middle\" font-family=\"Arial Narrow, Helvetica Neue, Arial, sans-serif\" font-weight=\"bold\" font-size=\"11.5\" fill=\"#fff\">100% unrefined North Sea waves</text>\n<image href=\"@@logo-wb.svg@@\" x=\"88\" y=\"134\" width=\"144\" height=\"40\"/>\n<text x=\"160\" y=\"192\" text-anchor=\"middle\" font-family=\"Arial Narrow, Helvetica Neue, Arial, sans-serif\" font-weight=\"bold\" font-size=\"9.5\" fill=\"#0B3C8C\">NET CONTENTS: ENDLESS \u00b7 BEST BEFORE: NEVER</text>", "fill": "<rect x=\"10\" y=\"10\" width=\"300\" height=\"173\" fill=\"#2490EB\"/>\n <g transform=\"rotate(-6 90 60)\"><rect x=\"30\" y=\"38\" width=\"130\" height=\"44\" rx=\"6\" fill=\"none\" stroke=\"#fff\" stroke-width=\"3\" stroke-dasharray=\"6 3\"/><text x=\"95\" y=\"58\" text-anchor=\"middle\" font-family=\"Arial Black, Impact, Helvetica Neue, Arial, sans-serif\" font-weight=\"900\" font-size=\"13\" fill=\"#fff\">BARREL N\u00ba 001</text><text x=\"95\" y=\"74\" text-anchor=\"middle\" font-family=\"Arial Narrow, Helvetica Neue, Arial, sans-serif\" font-weight=\"bold\" font-size=\"11\" fill=\"#fff\">NORTH SEA \u00b7 IJMUIDEN</text></g>\n <g transform=\"rotate(5 230 70)\"><circle cx=\"230\" cy=\"70\" r=\"38\" fill=\"#FF8000\"/><text x=\"230\" y=\"66\" text-anchor=\"middle\" font-family=\"Arial Black, Impact, Helvetica Neue, Arial, sans-serif\" font-weight=\"900\" font-size=\"13\" fill=\"#0B3C8C\">SAE 0W</text><text x=\"230\" y=\"84\" text-anchor=\"middle\" font-family=\"Arial Black, Impact, Helvetica Neue, Arial, sans-serif\" font-weight=\"900\" font-size=\"13\" fill=\"#fff\">-WAVE</text></g>\n <g transform=\"rotate(-3 160 140)\"><text x=\"160\" y=\"150\" text-anchor=\"middle\" font-family=\"Arial Black, Impact, Helvetica Neue, Arial, sans-serif\" font-weight=\"900\" font-size=\"26\" fill=\"#0B3C8C\" opacity=\".85\">UNREFINED</text></g>\n <path d=\"M30 120 q5.833333333333333 -5 11.666666666666666 0 t11.666666666666666 0 q5.833333333333333 -5 11.666666666666666 0 t11.666666666666666 0 q5.833333333333333 -5 11.666666666666666 0 t11.666666666666666 0\" stroke=\"#fff\" stroke-width=\"4\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M220 135 q5.833333333333333 -5 11.666666666666666 0 t11.666666666666666 0 q5.833333333333333 -5 11.666666666666666 0 t11.666666666666666 0 q5.833333333333333 -5 11.666666666666666 0 t11.666666666666666 0\" stroke=\"#fff\" stroke-width=\"4\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M40 170 q5.0 -5 10.0 0 t10.0 0 q5.0 -5 10.0 0 t10.0 0 q5.0 -5 10.0 0 t10.0 0\" stroke=\"#FF8000\" stroke-width=\"3\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M230 170 q5.0 -5 10.0 0 t10.0 0 q5.0 -5 10.0 0 t10.0 0 q5.0 -5 10.0 0 t10.0 0\" stroke=\"#fff\" stroke-width=\"3\" fill=\"none\" stroke-linecap=\"round\"/>"}, {"bg": "#FF8000", "svg": "<rect x=\"10\" y=\"10\" width=\"300\" height=\"220\" fill=\"#FF8000\"/>\n<g transform=\"translate(78,120) rotate(45)\"><rect x=\"-48\" y=\"-48\" width=\"96\" height=\"96\" fill=\"#fff\" stroke=\"#0B3C8C\" stroke-width=\"5\"/></g>\n<path d=\"M50 118 C58 108 66 108 74 118 S90 128 98 118 S114 108 106 118\" stroke=\"#2490EB\" stroke-width=\"6\" fill=\"none\"/>\n<path d=\"M54 134 C62 124 70 124 78 134 S94 144 102 134\" stroke=\"#2490EB\" stroke-width=\"5\" fill=\"none\"/>\n<text x=\"78\" y=\"100\" text-anchor=\"middle\" font-family=\"Arial Black, Impact, Helvetica Neue, Arial, sans-serif\" font-weight=\"900\" font-size=\"14\" fill=\"#0B3C8C\">0</text>\n<text x=\"78\" y=\"160\" text-anchor=\"middle\" font-family=\"Arial Narrow, Helvetica Neue, Arial, sans-serif\" font-weight=\"bold\" font-size=\"8\" fill=\"#0B3C8C\">WAVES</text>\n<text x=\"218\" y=\"70\" text-anchor=\"middle\" font-family=\"Arial Black, Impact, Helvetica Neue, Arial, sans-serif\" font-weight=\"900\" font-size=\"20\" fill=\"#0B3C8C\">CAUTION:</text>\n<text x=\"218\" y=\"94\" text-anchor=\"middle\" font-family=\"Arial Black, Impact, Helvetica Neue, Arial, sans-serif\" font-weight=\"900\" font-size=\"15\" fill=\"#fff\">CLEAN ENERGY</text>\n<text x=\"218\" y=\"122\" text-anchor=\"middle\" font-family=\"Arial Narrow, Helvetica Neue, Arial, sans-serif\" font-weight=\"bold\" font-size=\"10\" fill=\"#0B3C8C\">non-flammable \u00b7 non-toxic</text>\n<text x=\"218\" y=\"138\" text-anchor=\"middle\" font-family=\"Arial Narrow, Helvetica Neue, Arial, sans-serif\" font-weight=\"bold\" font-size=\"11\" fill=\"#0B3C8C\">non-stop</text>\n<g transform=\"translate(150,184) scale(0.8)\"><circle r=\"22\" fill=\"#fff\" stroke=\"#d62828\" stroke-width=\"5\"/><g><path d=\"M0 -16 C8 -4 11 2 11 7 A11 11 0 0 1 -11 7 C-11 2 -8 -4 0 -16Z\" fill=\"#1b1b1b\"/></g><line x1=\"-15\" y1=\"15\" x2=\"15\" y2=\"-15\" stroke=\"#d62828\" stroke-width=\"5\"/></g><image href=\"@@logo-wb.svg@@\" x=\"178\" y=\"168\" width=\"110\" height=\"31\"/>", "fill": "<rect x=\"10\" y=\"10\" width=\"300\" height=\"173\" fill=\"#FF8000\"/>\n <g transform=\"rotate(-8 160 40)\"><rect x=\"-20\" y=\"22\" width=\"15\" height=\"34\" fill=\"#0B3C8C\" transform=\"skewX(-30)\"/><rect x=\"10\" y=\"22\" width=\"15\" height=\"34\" fill=\"#0B3C8C\" transform=\"skewX(-30)\"/><rect x=\"40\" y=\"22\" width=\"15\" height=\"34\" fill=\"#0B3C8C\" transform=\"skewX(-30)\"/><rect x=\"70\" y=\"22\" width=\"15\" height=\"34\" fill=\"#0B3C8C\" transform=\"skewX(-30)\"/><rect x=\"100\" y=\"22\" width=\"15\" height=\"34\" fill=\"#0B3C8C\" transform=\"skewX(-30)\"/><rect x=\"130\" y=\"22\" width=\"15\" height=\"34\" fill=\"#0B3C8C\" transform=\"skewX(-30)\"/><rect x=\"160\" y=\"22\" width=\"15\" height=\"34\" fill=\"#0B3C8C\" transform=\"skewX(-30)\"/><rect x=\"190\" y=\"22\" width=\"15\" height=\"34\" fill=\"#0B3C8C\" transform=\"skewX(-30)\"/><rect x=\"220\" y=\"22\" width=\"15\" height=\"34\" fill=\"#0B3C8C\" transform=\"skewX(-30)\"/><rect x=\"250\" y=\"22\" width=\"15\" height=\"34\" fill=\"#0B3C8C\" transform=\"skewX(-30)\"/><rect x=\"280\" y=\"22\" width=\"15\" height=\"34\" fill=\"#0B3C8C\" transform=\"skewX(-30)\"/><rect x=\"310\" y=\"22\" width=\"15\" height=\"34\" fill=\"#0B3C8C\" transform=\"skewX(-30)\"/><rect x=\"340\" y=\"22\" width=\"15\" height=\"34\" fill=\"#0B3C8C\" transform=\"skewX(-30)\"/><rect x=\"370\" y=\"22\" width=\"15\" height=\"34\" fill=\"#0B3C8C\" transform=\"skewX(-30)\"/></g>\n <g transform=\"rotate(4 100 110)\"><text x=\"100\" y=\"105\" text-anchor=\"middle\" font-family=\"Arial Black, Impact, Helvetica Neue, Arial, sans-serif\" font-weight=\"900\" font-size=\"15\" fill=\"#0B3C8C\">HIGH VOLTAGE?</text><text x=\"100\" y=\"126\" text-anchor=\"middle\" font-family=\"Arial Black, Impact, Helvetica Neue, Arial, sans-serif\" font-weight=\"900\" font-size=\"15\" fill=\"#fff\">NO. HIGH WAVES.</text></g>\n <g transform=\"translate(250,112) rotate(45)\"><rect x=\"-26\" y=\"-26\" width=\"52\" height=\"52\" fill=\"#fff\" stroke=\"#0B3C8C\" stroke-width=\"4\"/></g><path d=\"M232 112 q4.5 -4 9.0 0 t9.0 0 q4.5 -4 9.0 0 t9.0 0\" stroke=\"#2490EB\" stroke-width=\"4\" fill=\"none\" stroke-linecap=\"round\"/>\n <g transform=\"translate(60,160) scale(0.6)\"><circle r=\"22\" fill=\"#fff\" stroke=\"#d62828\" stroke-width=\"5\"/><path d=\"M0 -16 C8 -4 11 2 11 7 A11 11 0 0 1 -11 7 C-11 2 -8 -4 0 -16Z\" fill=\"#1b1b1b\"/><line x1=\"-15\" y1=\"15\" x2=\"15\" y2=\"-15\" stroke=\"#d62828\" stroke-width=\"5\"/></g><g transform=\"rotate(-4 190 165)\"><text x=\"190\" y=\"170\" text-anchor=\"middle\" font-family=\"Arial Narrow, Helvetica Neue, Arial, sans-serif\" font-weight=\"bold\" font-size=\"12\" fill=\"#0B3C8C\">HANDLE WITH JOY</text></g>"}, {"bg": "#0B3C8C", "svg": "<rect x=\"10\" y=\"10\" width=\"300\" height=\"220\" fill=\"#0B3C8C\"/>\n<text x=\"160\" y=\"62\" text-anchor=\"middle\" font-family=\"Arial Black, Impact, Helvetica Neue, Arial, sans-serif\" font-weight=\"900\" font-size=\"28\" fill=\"#fff\">NO DRILLING.</text>\n<line x1=\"44\" y1=\"54\" x2=\"276\" y2=\"46\" stroke=\"#FF8000\" stroke-width=\"4\"/>\n<text x=\"160\" y=\"104\" text-anchor=\"middle\" font-family=\"Arial Black, Impact, Helvetica Neue, Arial, sans-serif\" font-weight=\"900\" font-size=\"34\" fill=\"#FF8000\">JUST ROLLING.</text>\n<g transform=\"translate(70,160)\"><circle r=\"26\" fill=\"none\" stroke=\"#2490EB\" stroke-width=\"5\"/><path d=\"M26 0 l8 -8 M26 0 l-6 -9\" stroke=\"#2490EB\" stroke-width=\"5\" stroke-linecap=\"round\"/></g>\n<text x=\"190\" y=\"150\" text-anchor=\"middle\" font-family=\"Arial Black, Impact, Helvetica Neue, Arial, sans-serif\" font-weight=\"900\" font-size=\"22\" fill=\"#fff\">0 g CO\u2082</text>\n<text x=\"190\" y=\"168\" text-anchor=\"middle\" font-family=\"Arial Narrow, Helvetica Neue, Arial, sans-serif\" font-weight=\"bold\" font-size=\"10\" fill=\"#9cc8f5\">per barrel, per wave, per year</text>\n<image href=\"@@logo-allwit.svg@@\" x=\"130\" y=\"180\" width=\"120\" height=\"34\"/>", "fill": "<rect x=\"10\" y=\"10\" width=\"300\" height=\"173\" fill=\"#0B3C8C\"/>\n <g transform=\"rotate(-7 100 55)\"><text x=\"100\" y=\"62\" text-anchor=\"middle\" font-family=\"Arial Black, Impact, Helvetica Neue, Arial, sans-serif\" font-weight=\"900\" font-size=\"24\" fill=\"#FF8000\">DRILL?</text><text x=\"196\" y=\"62\" text-anchor=\"middle\" font-family=\"Arial Black, Impact, Helvetica Neue, Arial, sans-serif\" font-weight=\"900\" font-size=\"24\" fill=\"#fff\">NAH.</text></g>\n <g transform=\"rotate(6 240 125)\"><text x=\"240\" y=\"132\" text-anchor=\"middle\" font-family=\"Arial Black, Impact, Helvetica Neue, Arial, sans-serif\" font-weight=\"900\" font-size=\"30\" fill=\"#2490EB\">CO\u2082</text><line x1=\"205\" y1=\"140\" x2=\"275\" y2=\"108\" stroke=\"#FF8000\" stroke-width=\"6\"/></g>\n <g transform=\"translate(50,125) rotate(10) scale(.6)\"><circle r=\"20\" fill=\"none\" stroke=\"#2490EB\" stroke-width=\"6\"/><path d=\"M20 0 l8 -8 M20 0 l-6 -9\" stroke=\"#2490EB\" stroke-width=\"6\" stroke-linecap=\"round\"/></g><g transform=\"translate(110,160) rotate(-40) scale(.6)\"><circle r=\"20\" fill=\"none\" stroke=\"#2490EB\" stroke-width=\"6\"/><path d=\"M20 0 l8 -8 M20 0 l-6 -9\" stroke=\"#2490EB\" stroke-width=\"6\" stroke-linecap=\"round\"/></g><g transform=\"translate(160,110) rotate(70) scale(.6)\"><circle r=\"20\" fill=\"none\" stroke=\"#2490EB\" stroke-width=\"6\"/><path d=\"M20 0 l8 -8 M20 0 l-6 -9\" stroke=\"#2490EB\" stroke-width=\"6\" stroke-linecap=\"round\"/></g>\n <g transform=\"rotate(-3 120 170)\"><text x=\"190\" y=\"172\" text-anchor=\"middle\" font-family=\"Arial Narrow, Helvetica Neue, Arial, sans-serif\" font-weight=\"bold\" font-size=\"12\" fill=\"#9cc8f5\">powered by gravity &amp; the moon</text></g>"}, {"bg": "#FF8000", "svg": "<rect x=\"10\" y=\"10\" width=\"300\" height=\"220\" fill=\"#FF8000\"/>\n<path d=\"M36 130 A44 44 0 0 1 124 130Z\" fill=\"#fff\" stroke=\"#0B3C8C\" stroke-width=\"4\"/><line x1=\"118.0\" y1=\"130.0\" x2=\"110.0\" y2=\"130.0\" stroke=\"#0B3C8C\" stroke-width=\"3\"/><line x1=\"112.90896534380867\" y1=\"111.0\" x2=\"105.98076211353316\" y2=\"115.0\" stroke=\"#0B3C8C\" stroke-width=\"3\"/><line x1=\"99.0\" y1=\"97.09103465619134\" x2=\"95.0\" y2=\"104.01923788646684\" stroke=\"#0B3C8C\" stroke-width=\"3\"/><line x1=\"80.0\" y1=\"92.0\" x2=\"80.0\" y2=\"100.0\" stroke=\"#0B3C8C\" stroke-width=\"3\"/><line x1=\"61.00000000000001\" y1=\"97.09103465619133\" x2=\"65.0\" y2=\"104.01923788646684\" stroke=\"#0B3C8C\" stroke-width=\"3\"/><line x1=\"47.091034656191326\" y1=\"111.0\" x2=\"54.01923788646684\" y2=\"115.0\" stroke=\"#0B3C8C\" stroke-width=\"3\"/><line x1=\"42.0\" y1=\"130.0\" x2=\"50.0\" y2=\"130.0\" stroke=\"#0B3C8C\" stroke-width=\"3\"/>\n<text x=\"44\" y=\"146\" font-family=\"Arial Black, Impact, Helvetica Neue, Arial, sans-serif\" font-weight=\"900\" font-size=\"13\" fill=\"#0B3C8C\">E</text><text x=\"108\" y=\"146\" font-family=\"Arial Black, Impact, Helvetica Neue, Arial, sans-serif\" font-weight=\"900\" font-size=\"13\" fill=\"#0B3C8C\">F</text>\n<line x1=\"80\" y1=\"130\" x2=\"112\" y2=\"112\" stroke=\"#d62828\" stroke-width=\"4\" stroke-linecap=\"round\"/><circle cx=\"80\" cy=\"130\" r=\"5\" fill=\"#0B3C8C\"/>\n<text x=\"80\" y=\"168\" text-anchor=\"middle\" font-family=\"Arial Black, Impact, Helvetica Neue, Arial, sans-serif\" font-weight=\"900\" font-size=\"12\" fill=\"#0B3C8C\">ALWAYS FULL</text>\n<text x=\"215\" y=\"66\" text-anchor=\"middle\" font-family=\"Arial Black, Impact, Helvetica Neue, Arial, sans-serif\" font-weight=\"900\" font-size=\"21\" fill=\"#0B3C8C\">SELF-REFILLING</text>\n<text x=\"215\" y=\"92\" text-anchor=\"middle\" font-family=\"Arial Narrow, Helvetica Neue, Arial, sans-serif\" font-weight=\"bold\" font-size=\"12.5\" fill=\"#fff\">refill interval: every wave</text>\n<text x=\"215\" y=\"108\" text-anchor=\"middle\" font-family=\"Arial Narrow, Helvetica Neue, Arial, sans-serif\" font-weight=\"bold\" font-size=\"12.5\" fill=\"#fff\">(\u00b1 8 seconds)</text>\n<rect x=\"150\" y=\"122\" width=\"130\" height=\"34\" rx=\"4\" fill=\"#2490EB\"/>\n<text x=\"215\" y=\"144\" text-anchor=\"middle\" font-family=\"Arial Black, Impact, Helvetica Neue, Arial, sans-serif\" font-weight=\"900\" font-size=\"13\" fill=\"#fff\">RENEWABLE \u00b7 LOCAL</text>\n<image href=\"@@logo-wb.svg@@\" x=\"155\" y=\"168\" width=\"120\" height=\"34\"/>", "fill": "<rect x=\"10\" y=\"10\" width=\"300\" height=\"173\" fill=\"#FF8000\"/>\n <g transform=\"rotate(-5 100 55)\"><text x=\"100\" y=\"66\" text-anchor=\"middle\" font-family=\"Arial Black, Impact, Helvetica Neue, Arial, sans-serif\" font-weight=\"900\" font-size=\"34\" fill=\"#0B3C8C\">REFILL \u221e</text></g>\n <g transform=\"rotate(7 240 60)\"><rect x=\"196\" y=\"40\" width=\"96\" height=\"38\" rx=\"19\" fill=\"#2490EB\"/><text x=\"244\" y=\"65\" text-anchor=\"middle\" font-family=\"Arial Black, Impact, Helvetica Neue, Arial, sans-serif\" font-weight=\"900\" font-size=\"14\" fill=\"#fff\">+1 WAVE</text></g>\n <g transform=\"rotate(3 160 120)\"><text x=\"160\" y=\"125\" text-anchor=\"middle\" font-family=\"Arial Narrow, Helvetica Neue, Arial, sans-serif\" font-weight=\"bold\" font-size=\"15\" fill=\"#fff\">FUEL TYPE: OCEAN \u00b7 PUMP: THE MOON</text></g>\n <path d=\"M30 160 q6.666666666666667 -6 13.333333333333334 0 t13.333333333333334 0 q6.666666666666667 -6 13.333333333333334 0 t13.333333333333334 0 q6.666666666666667 -6 13.333333333333334 0 t13.333333333333334 0\" stroke=\"#0B3C8C\" stroke-width=\"5\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M130 168 q6.666666666666667 -6 13.333333333333334 0 t13.333333333333334 0 q6.666666666666667 -6 13.333333333333334 0 t13.333333333333334 0 q6.666666666666667 -6 13.333333333333334 0 t13.333333333333334 0\" stroke=\"#2490EB\" stroke-width=\"5\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M225 158 q6.25 -6 12.5 0 t12.5 0 q6.25 -6 12.5 0 t12.5 0 q6.25 -6 12.5 0 t12.5 0\" stroke=\"#fff\" stroke-width=\"5\" fill=\"none\" stroke-linecap=\"round\"/>"}, {"bg": "#e9eef3", "svg": "<rect x=\"10\" y=\"10\" width=\"300\" height=\"220\" fill=\"#e9eef3\"/><ellipse cx=\"60\" cy=\"50\" rx=\"50\" ry=\"22\" fill=\"#2490EB\" opacity=\".85\" transform=\"rotate(-15 60 50)\"/><ellipse cx=\"250\" cy=\"60\" rx=\"60\" ry=\"26\" fill=\"#7ac943\" opacity=\".85\" transform=\"rotate(10 250 60)\"/><ellipse cx=\"70\" cy=\"190\" rx=\"60\" ry=\"24\" fill=\"#FF8000\" opacity=\".85\" transform=\"rotate(8 70 190)\"/><ellipse cx=\"240\" cy=\"190\" rx=\"55\" ry=\"25\" fill=\"#2490EB\" opacity=\".85\" transform=\"rotate(-8 240 190)\"/><ellipse cx=\"160\" cy=\"30\" rx=\"40\" ry=\"14\" fill=\"#FF8000\" opacity=\".85\" transform=\"rotate(0 160 30)\"/><ellipse cx=\"170\" cy=\"215\" rx=\"45\" ry=\"12\" fill=\"#7ac943\" opacity=\".85\" transform=\"rotate(0 170 215)\"/>\n<path d=\"M30 120 C80 90 120 150 170 110 S260 90 300 130\" stroke=\"#0B3C8C\" stroke-width=\"4\" fill=\"none\" opacity=\".5\"/>\n<g transform=\"translate(62,70) scale(0.9)\"><circle r=\"22\" fill=\"#fff\" stroke=\"#d62828\" stroke-width=\"5\"/><g><path d=\"M0 -16 C8 -4 11 2 11 7 A11 11 0 0 1 -11 7 C-11 2 -8 -4 0 -16Z\" fill=\"#1b1b1b\"/></g><line x1=\"-15\" y1=\"15\" x2=\"15\" y2=\"-15\" stroke=\"#d62828\" stroke-width=\"5\"/></g>\n<text x=\"196\" y=\"80\" text-anchor=\"middle\" font-family=\"Arial Black, Impact, Helvetica Neue, Arial, sans-serif\" font-weight=\"900\" font-size=\"26\" fill=\"#1b1b1b\">OIL</text><line x1=\"168\" y1=\"86\" x2=\"226\" y2=\"60\" stroke=\"#d62828\" stroke-width=\"6\"/>\n<image href=\"@@logo.svg@@\" x=\"70\" y=\"96\" width=\"180\" height=\"50\"/>\n<text x=\"92\" y=\"182\" text-anchor=\"middle\" font-family=\"Arial Black, Impact, Helvetica Neue, Arial, sans-serif\" font-weight=\"900\" font-size=\"15\" fill=\"#fff\" stroke=\"#0B3C8C\" stroke-width=\"1\" transform=\"rotate(-6 92 182)\">100% WAVES</text>\n<text x=\"222\" y=\"178\" text-anchor=\"middle\" font-family=\"Arial Black, Impact, Helvetica Neue, Arial, sans-serif\" font-weight=\"900\" font-size=\"15\" fill=\"#1b1b1b\" transform=\"rotate(-4 222 178)\">FUTURE POWER,</text>\n<text x=\"226\" y=\"198\" text-anchor=\"middle\" font-family=\"Arial Black, Impact, Helvetica Neue, Arial, sans-serif\" font-weight=\"900\" font-size=\"15\" fill=\"#1b1b1b\" transform=\"rotate(-4 226 198)\">NO OIL \ud83d\ude09</text>\n<path d=\"M285 90 l-14 22 h10 l-8 20 l20 -28 h-10 l8 -14z\" fill=\"#7ac943\" stroke=\"#0B3C8C\" stroke-width=\"2\"/>", "fill": "<rect x=\"10\" y=\"10\" width=\"300\" height=\"173\" fill=\"#e9eef3\"/>\n <ellipse cx=\"70\" cy=\"45\" rx=\"60\" ry=\"24\" fill=\"#7ac943\" opacity=\".85\" transform=\"rotate(-10 70 45)\"/><ellipse cx=\"240\" cy=\"40\" rx=\"55\" ry=\"22\" fill=\"#FF8000\" opacity=\".85\" transform=\"rotate(12 240 40)\"/><ellipse cx=\"160\" cy=\"110\" rx=\"70\" ry=\"28\" fill=\"#2490EB\" opacity=\".85\" transform=\"rotate(-6 160 110)\"/><ellipse cx=\"60\" cy=\"165\" rx=\"50\" ry=\"18\" fill=\"#FF8000\" opacity=\".85\" transform=\"rotate(6 60 165)\"/><ellipse cx=\"260\" cy=\"160\" rx=\"55\" ry=\"22\" fill=\"#7ac943\" opacity=\".85\" transform=\"rotate(-12 260 160)\"/>\n <rect x=\"130\" y=\"130\" width=\"4\" height=\"26\" rx=\"2\" fill=\"#2490EB\" opacity=\".8\"/><rect x=\"150\" y=\"134\" width=\"4\" height=\"18\" rx=\"2\" fill=\"#2490EB\" opacity=\".8\"/><rect x=\"190\" y=\"132\" width=\"4\" height=\"30\" rx=\"2\" fill=\"#2490EB\" opacity=\".8\"/><rect x=\"205\" y=\"130\" width=\"4\" height=\"14\" rx=\"2\" fill=\"#2490EB\" opacity=\".8\"/>\n <g transform=\"rotate(-8 80 55)\"><text x=\"80\" y=\"60\" text-anchor=\"middle\" font-family=\"Arial Black, Impact, Helvetica Neue, Arial, sans-serif\" font-weight=\"900\" font-size=\"20\" fill=\"#1b1b1b\">WAVE ON</text></g>\n <g transform=\"rotate(6 160 112)\"><text x=\"160\" y=\"118\" text-anchor=\"middle\" font-family=\"Arial Black, Impact, Helvetica Neue, Arial, sans-serif\" font-weight=\"900\" font-size=\"20\" fill=\"#fff\" stroke=\"#0B3C8C\" stroke-width=\"1\">ROLL WITH IT</text></g>\n <g transform=\"rotate(-5 240 165)\"><text x=\"240\" y=\"170\" text-anchor=\"middle\" font-family=\"Arial Black, Impact, Helvetica Neue, Arial, sans-serif\" font-weight=\"900\" font-size=\"15\" fill=\"#1b1b1b\">NO OIL, NO PROBLEM</text></g>\n <path d=\"M30 100 l-12 20 h9 l-7 18 l18 -25 h-9 l7 -13z\" fill=\"#FF8000\" stroke=\"#0B3C8C\" stroke-width=\"2\"/>"}];
+// ---------- drum liveries: four designs, switched with the "Drijvers" button ----------
+// 0 Dutch Wave Power (orange dipped in blue, white logo band) · 1 oil drums with a wink · 2 theme of the day/period · 3 fruit machine
+const DWP_PANEL="<defs><clipPath id=\"pc\"><rect x=\"10\" y=\"10\" width=\"300\" height=\"393\"/></clipPath></defs><rect x=\"10\" y=\"10\" width=\"300\" height=\"393\" fill=\"#2490EB\"/><g clip-path=\"url(#pc)\"><g transform=\"translate(108,40) scale(2.9411764705882355)\"><g id=\"Layer_10\">\n\t<g>\n\t\t<path fill=\"#FF8000\" d=\"M4.09,62.35c0.99,0.2,2.09,0.23,3.38,0.11C6.52,58.8,6,54.96,6,51C6,26.15,26.15,6,51,6\n\t\t\tc24.85,0,45,20.15,45,45c0,3.96-0.52,7.8-1.48,11.45c1.36,0.12,2.41,0.09,3.38-0.11l1.88-0.38C100.57,58.43,101,54.77,101,51\n\t\t\tc0-27.61-22.39-50-50-50C23.39,1,1,23.39,1,51c0,3.77,0.43,7.44,1.22,10.97L4.09,62.35z\"/>\n\t\t<path fill=\"#FF8000\" d=\"M79.49,91.12c-1.45-0.99-2.6-1.77-4.15-2.28C68.32,93.36,59.97,96,51,96c-8.99,0-17.36-2.65-24.39-7.19\n\t\t\tc-1.51,0.52-2.68,1.31-4.14,2.3c-0.22,0.15-0.45,0.3-0.68,0.46C30.01,97.5,40.09,101,51,101c10.9,0,20.97-3.5,29.19-9.41\n\t\t\tC79.95,91.43,79.72,91.28,79.49,91.12z\"/>\n\t</g>\n</g>\n<g id=\"Layer_15\">\n\t<path fill=\"#ffffff\" d=\"M8.8,70.63c5.8-0.61,8.86-2.69,11.55-4.52c2.58-1.75,4.8-3.27,9.5-3.58c4.7-0.22,6.9,1.02,9.45,2.46\n\t\tc2.69,1.53,5.74,3.25,11.42,3.25c0.08,0,0.16,0,0.25,0c5.91,0.05,8.97-1.7,11.7-3.25c2.55-1.44,4.74-2.7,9.41-2.47\n\t\tc4.74,0.31,6.96,1.82,9.54,3.58c2.69,1.83,5.75,3.92,11.51,4.52c1.37,0.17,2.59,0.22,3.69,0.18c0.76-1.64,1.43-3.33,2.01-5.07\n\t\tc-1.37,0.28-2.99,0.36-5.16,0.1c-4.6-0.48-6.8-1.98-9.34-3.71c-2.76-1.88-5.89-4.01-11.98-4.4c-6.09-0.29-9.26,1.5-12.05,3.08\n\t\tc-2.53,1.43-4.67,2.67-9.33,2.63c-4.56,0.05-6.76-1.19-9.29-2.63c-2.79-1.58-5.96-3.37-12.09-3.08c-6.05,0.39-9.18,2.52-11.94,4.41\n\t\tc-2.55,1.73-4.75,3.23-9.38,3.72c-2.13,0.26-3.73,0.18-5.09-0.1c0.58,1.73,1.25,3.42,2.01,5.06C6.26,70.84,7.46,70.79,8.8,70.63z\"\n\t\t/>\n</g>\n<g id=\"Layer_3\">\n\t<polygon fill=\"#FF8000\" points=\"66,8 33,55 50,55 \t\"/>\n\t<polygon fill=\"#FF8000\" points=\"35.64,94 68.64,47 51.64,47 \t\"/>\n</g>\n<g id=\"Layer_14\">\n\t<path fill=\"#ffffff\" d=\"M72.35,79.9c-6.09-0.29-9.26,1.5-12.05,3.08c-2.53,1.43-4.67,2.67-9.33,2.63c-4.56,0.05-6.76-1.2-9.29-2.62\n\t\tc-2.79-1.58-5.96-3.37-12.09-3.08c-6.05,0.39-9.18,2.52-11.94,4.4c-0.77,0.52-1.5,1.02-2.28,1.48c1.18,1.18,2.43,2.3,3.72,3.36\n\t\tc0.44-0.29,0.86-0.57,1.27-0.85c2.58-1.75,4.8-3.27,9.5-3.58c4.7-0.22,6.9,1.02,9.45,2.46c2.69,1.53,5.74,3.25,11.41,3.25\n\t\tc0.08,0,0.16,0,0.25,0c5.91,0.04,8.97-1.7,11.7-3.25c2.55-1.44,4.74-2.69,9.41-2.47c4.74,0.31,6.96,1.82,9.54,3.58\n\t\tc0.41,0.28,0.84,0.57,1.28,0.86c1.29-1.06,2.54-2.18,3.72-3.36c-0.78-0.46-1.52-0.96-2.29-1.48C81.57,82.43,78.44,80.29,72.35,79.9\n\t\tz\"/>\n\t<path fill=\"#ffffff\" d=\"M72.35,69c-6.07-0.29-9.26,1.5-12.05,3.08c-2.49,1.41-4.64,2.63-9.12,2.63c-0.14,0-0.28,0-0.43,0\n\t\tc-4.44,0-6.59-1.22-9.08-2.62c-2.79-1.58-5.97-3.37-12.09-3.08c-6.05,0.39-9.18,2.52-11.94,4.4c-2.52,1.71-4.7,3.2-9.24,3.7\n\t\tc0.96,1.51,2.01,2.97,3.12,4.37c4.1-0.88,6.59-2.57,8.82-4.09c2.58-1.75,4.8-3.27,9.5-3.58c4.7-0.22,6.9,1.02,9.45,2.46\n\t\tc2.73,1.55,5.81,3.31,11.66,3.25c5.86,0.06,8.97-1.7,11.7-3.25c2.55-1.44,4.75-2.7,9.41-2.47c4.74,0.31,6.96,1.82,9.54,3.58\n\t\tc2.24,1.53,4.74,3.22,8.84,4.09c1.12-1.4,2.16-2.86,3.12-4.38c-4.53-0.49-6.72-1.98-9.25-3.7C81.57,71.52,78.44,69.39,72.35,69z\"/>\n</g>\n</g><path d=\"M-20 330 C60 310 100 350 150 330 S240 310 290 330 S330 342 340 330 L340 392 C300 404 260 380 210 392 S120 404 70 392 S0 380 -20 392Z\" fill=\"#ffffff\"/><path d=\"M-20 330 C60 310 100 350 150 330 S240 310 290 330 S330 342 340 330\" stroke=\"#FF8000\" stroke-width=\"4\" fill=\"none\"/></g><image href=\"@@logo.svg@@\" x=\"150\" y=\"342\" width=\"120\" height=\"34\"/>";
+const LIVERY_NAMES=['Dutch Wave Power','Olievaten met een knipoog','Thema van vandaag','Fruitautomaat'];
+const EMOJI_FONT='"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+const HEAVY='"Arial Black",Impact,"Helvetica Neue",Arial,sans-serif';
+let livery=0;
+try{ const v=+localStorage.getItem('dwp-drum-livery'); if(v>=0&&v<4) livery=v; }catch(e){}
+const imgCache={};
+function loadImg(src){ if(!imgCache[src]) imgCache[src]=new Promise(res=>{ const im=new Image(); im.onload=()=>res(im); im.onerror=()=>res(null); im.src=src; }); return imgCache[src]; }
+function svgURL(body,vh){ return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1500" height="'+Math.round(vh*5)+'" viewBox="10 10 300 '+vh+'">'
+  +body.replace(/@@([\w.-]+)@@/g,(m,k)=>DRUM_LOGOS[k])+'</svg>'); }
+function seeded(s){ return ()=>{ s=(s*16807)%2147483647; return (s-1)/2147483646; }; }
+
+function makeDrumMat(i){
+  const W=2048, H=1024, cv=document.createElement('canvas'); cv.width=W; cv.height=H;   // x = around the drum, y = along the axis
+  const tex=new THREE.CanvasTexture(cv); tex.anisotropy=8;
+  const dm={i,cv,c:cv.getContext('2d'),tex,W,H,tok:0,capA:paintMat(null,0xFF8000),capB:paintMat(null,0x2490EB)};
+  dm.side=[paintMat(tex),dm.capA,dm.capB];
+  return dm;
+}
+const DRUM_MATS=[];
+function paintAllDrums(){ for(const dm of DRUM_MATS) paintDrum(dm); }
+async function paintDrum(dm){
+  const tok=++dm.tok, {c,W,H,i}=dm, pxU=W/(2*Math.PI*R_DRUM), pxV=H/L_DRUM;
+  const fresh=()=>tok===dm.tok;
+  // panel: a local frame in metres-true units (1 unit = 1/pxU m): x along the axis (left to right seen from the sea), y around the drum
+  const panel=(u,f)=>{ c.save(); c.translate(u*W,H/2); c.rotate(-Math.PI/2); c.scale(pxV/pxU,1); f(H*pxU/pxV); c.restore(); };
+  const caps=(a,b)=>{ dm.capA.color.set(a); dm.capB.color.set(b); };
+  const ok=()=>{ if(fresh()) dm.tex.needsUpdate=true; };
+
+  if(livery===0){   // ---- 1: Dutch Wave Power: the logo icon huge on blue, a white wave band with the logo (twice round the drum)
+    c.fillStyle='#2490EB'; c.fillRect(0,0,W,H); caps('#2490EB','#2490EB'); ok();
+    const img=await loadImg(svgURL(DWP_PANEL,393)); if(!fresh()) return;
+    if(img) for(const u of [0.25,0.75]){ c.save(); c.translate(u*W,H/2); c.rotate(-Math.PI/2); c.drawImage(img,-H/2,-W/4,H,W/2); c.restore(); }
+    ok(); return;
+  }
+
+  if(livery===1){   // ---- 2: oil drums with a wink, one story per drum
+    const D=DRUM_DESIGNS[i%DRUM_DESIGNS.length], Lh=1.61*pxU, Fh=W/2-Lh;
+    c.fillStyle=D.bg; c.fillRect(0,0,W,H); caps(D.bg,D.bg); ok();
+    const put=(img,u,h,tilt)=>{ c.save(); c.translate(u*W,H/2); c.rotate(-Math.PI/2+tilt); c.drawImage(img,-H/2,-h/2,H,h); c.restore(); };
+    const fimg=await loadImg(svgURL(D.fill,Math.round(220*Fh/Lh))); if(!fresh()) return;
+    if(fimg) for(const u of [0,0.5,1]) put(fimg,u,Fh,0);
+    const img=await loadImg(svgURL(D.svg,220)); if(!fresh()) return;
+    if(img){ put(img,0.25,Lh,0.03); put(img,0.75,Lh,-0.025); }
+    for(const y of [H/3,2*H/3]){   // painted rolling hoops
+      c.lineWidth=14; c.strokeStyle='rgba(0,0,0,0.28)'; c.beginPath(); for(let x=0;x<=W;x+=32){ const yy=y+3*Math.sin(x/170); x?c.lineTo(x,yy):c.moveTo(x,yy); } c.stroke();
+      c.lineWidth=4; c.strokeStyle='rgba(255,255,255,0.45)'; c.beginPath(); for(let x=0;x<=W;x+=32){ const yy=y-6+3*Math.sin(x/170); x?c.lineTo(x,yy):c.moveTo(x,yy); } c.stroke(); }
+    ok(); return;
+  }
+
+  if(livery===2){   // ---- 3: theme of the day / period
+    const T=themeFor(new Date()), L=T.lines[i%T.lines.length], rnd=seeded(97+i*31);
+    const g=c.createLinearGradient(0,0,W,H); g.addColorStop(0,T.bg[0]); g.addColorStop(1,T.bg[1]); c.fillStyle=g; c.fillRect(0,0,W,H);
+    caps(T.bg[0],T.bg[1]);
+    const logo=await loadImg(DRUM_LOGOS[T.logo||'logo-allwit.svg']); if(!fresh()) return;
+    for(const [u,flip] of [[0.25,0],[0.75,1]]) panel(u,(Lw)=>{
+      const hh=W/2;
+      // scattered emoji, loosely
+      for(let k=0;k<26;k++){ const x=(rnd()-0.5)*Lw, y=(rnd()-0.5)*hh, s=40+rnd()*60;
+        if(Math.abs(y)<170 && Math.abs(x)<Lw*0.36) continue;   // keep the middle free for the text
+        c.save(); c.translate(x,y); c.rotate((rnd()-0.5)*0.8); c.font=s+'px '+EMOJI_FONT; c.textAlign='center'; c.textBaseline='middle';
+        c.fillText(T.emoji[Math.floor(rnd()*T.emoji.length)],0,0); c.restore(); }
+      if(T.rings) olympicRings(c,0,-hh*0.30,62);
+      // hero emoji + headline + sub line + logo (front: the drum's own line, back: the theme name)
+      c.textAlign='center'; c.textBaseline='middle';
+      c.font='150px '+EMOJI_FONT; c.fillText(T.hero[(i+flip)%T.hero.length],-Lw*0.34,-10);
+      const title=flip?T.name.toUpperCase():L[0], tx=Lw*0.12, maxW=Lw*0.56;
+      let fs=80; c.font='900 '+fs+'px '+HEAVY; const tw=c.measureText(title).width; if(tw>maxW){ fs=Math.floor(fs*maxW/tw); c.font='900 '+fs+'px '+HEAVY; }
+      c.save(); c.translate(tx,-40); c.rotate(-0.04); c.lineWidth=Math.max(4,fs/8); c.strokeStyle=T.stroke||'rgba(0,0,0,.35)'; c.strokeText(title,0,0); c.fillStyle=T.fg; c.fillText(title,0,0); c.restore();
+      let ss=34; c.font='bold '+ss+'px "Arial Narrow","Helvetica Neue",Arial,sans-serif'; const sw=c.measureText(L[1]).width; if(sw>maxW){ ss=Math.floor(ss*maxW/sw); c.font='bold '+ss+'px "Arial Narrow","Helvetica Neue",Arial,sans-serif'; }
+      c.fillStyle=T.fg2||'#fff'; c.fillText(L[1],tx,24);
+      if(logo){ const lw=230, lh=lw/3.553; c.drawImage(logo,tx-lw/2,70,lw,lh); }
+    });
+    ok(); return;
+  }
+
+  // ---- 4: fruit machine: every drum is a reel; the symbols roll past as the drum turns
+  c.fillStyle='#fffaf0'; c.fillRect(0,0,W,H);
+  const band=Math.round(0.16*pxV);
+  c.fillStyle='#2490EB'; c.fillRect(0,0,W,band); c.fillRect(0,H-band,W,band);   // rims in Dutch Wave Power blue
+  c.fillStyle='#FF8000'; for(let x=10;x<W;x+=40) for(const y of [band/2,H-band/2]){ c.beginPath(); c.arc(x,y,9,0,2*Math.PI); c.fill(); }   // marquee lights
+  caps('#2490EB','#2490EB');
+  // symbols with a wink to the oil industry (the drum rolls them past like a reel)
+  const SYM=['CO2','RECYCLE','BATTERY','NOOIL','ZERO','DWP','BOLT','WAVES','WAVEBAR','GAUGE'], N=SYM.length, order=SYM.map((s,k)=>SYM[(k*3+i*7)%N]);   // the three green ones never end up next to each other
+  c.strokeStyle='rgba(0,0,0,0.18)'; c.lineWidth=6; for(let k=0;k<N;k++){ const x=k*W/N; c.beginPath(); c.moveTo(x,band); c.lineTo(x,H-band); c.stroke(); }
+  const logo=await loadImg(DRUM_LOGOS['logo.svg']); if(!fresh()) return;
+  for(let k=0;k<N;k++) panel((k+0.5)/N,()=>drawReelSymbol(c,order[k],logo));
+  ok();
+}
+// reel symbols, drawn in a box of about 300 x 170 (1 unit = 1/356 m)
+function drawReelSymbol(c,s,logo){
+  const R='#d62828', BL='#2490EB', NV='#0B3C8C', OR='#FF8000', GO='#ffd23f', GR='#2bb24c';
+  c.scale(1.15,1.15); c.textAlign='center'; c.textBaseline='middle'; c.lineJoin='round'; c.lineCap='round';
+  const drop=(x,y,sc,col)=>{ c.save(); c.translate(x,y); c.scale(sc,sc); c.beginPath(); c.moveTo(0,-40); c.bezierCurveTo(18,-14,28,0,28,14); c.arc(0,14,28,0,Math.PI,false); c.bezierCurveTo(-28,0,-18,-14,0,-40); c.closePath(); c.fillStyle=col; c.fill(); c.restore(); };
+  if(s==='NOOIL'){   // black oil drop in a red 'no' sign
+    c.beginPath(); c.arc(0,0,78,0,2*Math.PI); c.fillStyle='#fff'; c.fill(); drop(0,4,1.45,'#111');
+    c.beginPath(); c.arc(0,0,78,0,2*Math.PI); c.lineWidth=16; c.strokeStyle=R; c.stroke();
+    c.beginPath(); c.moveTo(-55,55); c.lineTo(55,-55); c.stroke(); }
+  else if(s==='ZERO'){   // the lucky number, here 0 (grams of CO2)
+    c.font='900 180px '+HEAVY; c.lineWidth=16; c.strokeStyle=GO; c.strokeText('0',-40,6); c.fillStyle=R; c.fillText('0',-40,6);
+    c.font='900 44px '+HEAVY; c.fillStyle=NV; c.fillText('g',60,-28); c.fillText('CO₂',80,30); }
+  else if(s==='DWP'){ if(logo){ const lw=420, lh=lw/3.553; c.drawImage(logo,-lw/2,-lh/2,lw,lh); } }
+  else if(s==='BOLT'){   // lightning: power
+    c.beginPath(); c.moveTo(22,-82); c.lineTo(-48,10); c.lineTo(-4,10); c.lineTo(-26,82); c.lineTo(52,-14); c.lineTo(8,-14); c.closePath();
+    c.fillStyle=GO; c.fill(); c.lineWidth=9; c.strokeStyle=NV; c.stroke(); }
+  else if(s==='WAVES'){   // three wave lines
+    [[BL,-48],[NV,0],[BL,48]].forEach(([col,y])=>{ c.beginPath(); for(let x=-150;x<=150;x+=6){ const yy=y+18*Math.sin(x/30); x===-150?c.moveTo(x,yy):c.lineTo(x,yy); } c.lineWidth=18; c.strokeStyle=col; c.stroke(); }); }
+  else if(s==='WAVEBAR'){   // the classic BAR, but WAVE
+    c.fillStyle='#1b1b1b'; c.fillRect(-165,-56,330,112); c.fillStyle=GO; c.fillRect(-155,-46,310,92);
+    c.font='900 74px '+HEAVY; c.fillStyle=NV; c.fillText('WAVE',0,4); }
+  else if(s==='CO2'){   // CO2-free badge
+    c.beginPath(); c.arc(0,0,80,0,2*Math.PI); c.fillStyle=GR; c.fill(); c.lineWidth=8; c.strokeStyle='#fff'; c.stroke();
+    c.font='900 60px '+HEAVY; c.fillStyle='#fff'; c.fillText('CO₂',0,-10); c.font='900 30px '+HEAVY; c.fillText('FREE',0,40);
+    c.beginPath(); c.moveTo(-58,-52); c.lineTo(58,30); c.lineWidth=9; c.strokeStyle=R; c.stroke(); }
+  else if(s==='BATTERY'){   // always charged
+    c.lineWidth=12; c.strokeStyle=NV; c.strokeRect(-130,-62,240,124); c.fillStyle=NV; c.fillRect(112,-26,26,52);
+    c.fillStyle=GR; for(let k=0;k<4;k++) c.fillRect(-116+k*58,-48,48,96);
+    c.beginPath(); c.moveTo(0,-40); c.lineTo(-22,4); c.lineTo(-2,4); c.lineTo(-12,40); c.lineTo(22,-6); c.lineTo(2,-6); c.closePath(); c.fillStyle='#fff'; c.fill(); }
+  else if(s==='GAUGE'){   // fuel gauge always on F
+    c.beginPath(); c.moveTo(-95,40); c.arc(0,40,95,Math.PI,0); c.closePath(); c.fillStyle='#fff'; c.fill(); c.lineWidth=9; c.strokeStyle=NV; c.stroke();
+    for(let a=0;a<=180;a+=30){ const r=a*Math.PI/180; c.beginPath(); c.moveTo(-Math.cos(r)*82,40-Math.sin(r)*82); c.lineTo(-Math.cos(r)*66,40-Math.sin(r)*66); c.lineWidth=6; c.stroke(); }
+    c.font='900 30px '+HEAVY; c.fillStyle=NV; c.fillText('E',-70,62); c.fillText('F',70,62);
+    c.beginPath(); c.moveTo(0,40); c.lineTo(70,-6); c.lineWidth=9; c.strokeStyle=R; c.stroke(); c.beginPath(); c.arc(0,40,10,0,2*Math.PI); c.fillStyle=NV; c.fill(); }
+  else if(s==='RECYCLE'){   // the classic recycling triangle: three arrows chasing each other
+    const P=[[0,-88],[86,64],[-86,64]];
+    for(let k=0;k<3;k++){ const A=P[k], B=P[(k+1)%3], dx=B[0]-A[0], dy=B[1]-A[1], L=Math.hypot(dx,dy), ux=dx/L, uy=dy/L;
+      const s0=[A[0]+ux*26,A[1]+uy*26], e0=[B[0]-ux*48,B[1]-uy*48];
+      c.beginPath(); c.moveTo(s0[0],s0[1]); c.lineTo(e0[0],e0[1]); c.lineWidth=28; c.strokeStyle=GR; c.lineCap='butt'; c.stroke();
+      const tip=[B[0]-ux*10,B[1]-uy*10], nx=-uy, ny=ux;
+      c.beginPath(); c.moveTo(tip[0],tip[1]); c.lineTo(e0[0]+nx*32-ux*2,e0[1]+ny*32-uy*2); c.lineTo(e0[0]-nx*32-ux*2,e0[1]-ny*32-uy*2); c.closePath(); c.fillStyle=GR; c.fill(); } }
+}
+function olympicRings(c,x,y,r){
+  const cols=['#0081c8','#000000','#ee334e','#fcb131','#00a651'], pos=[[-2.2,0],[0,0],[2.2,0],[-1.1,1],[1.1,1]];
+  c.save(); c.lineWidth=r*0.22; pos.forEach(([px,py],k)=>{ c.strokeStyle=cols[k]; c.beginPath(); c.arc(x+px*r,y+py*r,r,0,2*Math.PI); c.stroke(); }); c.restore();
+}
+// themes by date (in the spirit of the Google Doodle): special days first, otherwise the season
+function easter(Y){ const a=Y%19,b=Math.floor(Y/100),c=Y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1; return new Date(Y,mo-1,da); }
+function themeFor(d){
+  const Y=d.getFullYear(), md=(d.getMonth()+1)*100+d.getDate(), between=(a,b)=>md>=a&&md<=b;
+  const day=new Date(Y,d.getMonth(),d.getDate()), e=easter(Y), diff=Math.round((day-e)/864e5);
+  if(Y===2028 && between(714,730) || Y===2032 && between(723,808)) return {key:'olympics',name:'Olympic Games',bg:['#ffffff','#e6f0fa'],fg:'#0B3C8C',fg2:'#2490EB',stroke:'rgba(255,255,255,.9)',logo:'logo.svg',rings:true,
+    emoji:['🏊','🚣','🏄','⛵','🏅','🥇'],hero:['🏅','🥇','🏊','🚣','🏄'],lines:[['GO FOR GOLD','gold medal in clean energy'],['FASTER','waves never rest'],['HIGHER','up the slope, every wave'],['STRONGER','powered by the North Sea'],['TEAM WAVES','rolling for the win']]};
+  if(Y===2030 && between(201,217)) return {key:'winterolympics',name:'Winter Olympics',bg:['#eaf4ff','#bcdcf7'],fg:'#0B3C8C',fg2:'#2490EB',stroke:'rgba(255,255,255,.9)',logo:'logo.svg',rings:true,
+    emoji:['⛷️','🏂','⛸️','❄️','🏅'],hero:['⛷️','🏂','⛸️','🏅','❄️'],lines:[['GO FOR GOLD','even in winter: waves'],['ICE COLD','still rolling'],['DOWNHILL','and back up again'],['SNOW PROBLEM','waves all winter'],['TEAM WAVES','rolling for the win']]};
+  if(between(1020,1101)) return {key:'halloween',name:'Happy Halloween',bg:['#1b0f2e','#3d1a5c'],fg:'#FF8000',fg2:'#d9c7ff',
+    emoji:['🎃','👻','🦇','🕸️','🍬','🕷️'],hero:['🎃','👻','🦇','🧙','💀'],lines:[['BOO!','no oil in here'],['TRICK OR TREAT','we treat you to waves'],['SPOOKY','but 100% clean'],['WITCHES BREW','made of North Sea waves'],['SCARY CLEAN','zero fossil fuel']]};
+  if(between(1206,1226)) return {key:'christmas',name:'Merry Christmas',bg:['#b3121f','#6e0a12'],fg:'#ffffff',fg2:'#ffe8a3',
+    emoji:['🎄','🎁','⭐','❄️','🔔','🦌'],hero:['🎄','🎁','⛄','🔔','🦌'],lines:[['MERRY CHRISTMAS','and a clean new year'],['HO HO HO','powered by waves'],['JINGLE WAVES','all the way'],['LET IT ROLL','let it roll, let it roll'],['SEASONS GREETINGS','from the North Sea']]};
+  if(between(1227,1231)||between(101,106)) { const ny=md>=1227?Y+1:Y; return {key:'newyear',name:'Happy '+ny,bg:['#0b1a3c','#000814'],fg:'#ffd23f',fg2:'#ffffff',
+    emoji:['🎆','🎇','✨','🥂','🎉'],hero:['🎆','🥂','🎇','🎉','✨'],lines:[['HAPPY '+ny,'more waves, less oil'],['CHEERS','to clean energy'],['FIREWORKS','powered by waves'],['NEW YEAR','new energy'],[String(ny),'the year of the wave']]}; }
+  if(between(207,214)) return {key:'valentine',name:"Happy Valentine's Day",bg:['#ff5c8a','#c2185b'],fg:'#ffffff',fg2:'#ffe1ec',
+    emoji:['❤️','💕','💘','🌹','💌'],hero:['❤️','💘','🌹','💕','💌'],lines:[['WE LOVE WAVES','and waves love us back'],['XOXO','from the North Sea'],['BE MINE','clean energy'],['ALL YOU NEED','is love and waves'],['SWEET','100% natural energy']]};
+  if(diff>=-2&&diff<=1) return {key:'easter',name:'Happy Easter',bg:['#fff4c2','#c8f0d8'],fg:'#2490EB',fg2:'#FF8000',stroke:'rgba(255,255,255,.9)',logo:'logo.svg',
+    emoji:['🥚','🐣','🐰','🌷','🐥'],hero:['🐣','🥚','🐰','🌷','🐥'],lines:[['HAPPY EASTER','egg-cellent energy'],['EGG HUNT','found: waves'],['HOP HOP','rolling along'],['SPRING','fresh energy'],['CHICK CHICK','clean and green']]};
+  if(between(425,427)) return {key:'koningsdag',name:'Koningsdag',bg:['#FF8000','#ff9a2e'],fg:'#ffffff',fg2:'#0B3C8C',
+    emoji:['👑','🧡','🎈','🇳🇱','🎉'],hero:['👑','🧡','🎈','🇳🇱','🎉'],lines:[['KONINGSDAG','oranje boven!'],['HOERA','golfenergie'],['ORANJE','zoals altijd'],['FEEST','op de pier'],['LANG LEVE','de golven']]};
+  if(between(420,422)) return {key:'earthday',name:'Earth Day',bg:['#1b8a4b','#2490EB'],fg:'#ffffff',fg2:'#e8ffe8',
+    emoji:['🌍','🌱','♻️','🌿','🌊'],hero:['🌍','🌱','♻️','🌊','🌿'],lines:[['EARTH DAY','every day'],['ONE PLANET','one ocean'],['GREEN','and blue energy'],['NO OIL','just waves'],['TAKE CARE','of the sea']]};
+  if(between(604,608)) return {key:'oceans',name:'World Oceans Day',bg:['#2490EB','#0B3C8C'],fg:'#ffffff',fg2:'#bfe3ff',
+    emoji:['🐳','🐬','🐠','🌊','🐙','🦀'],hero:['🐳','🐬','🐙','🐠','🌊'],lines:[['OCEANS DAY','thank you, sea'],['SAVE THE SEA','use the waves'],['DEEP BLUE','clean energy'],['SPLASH','100% ocean power'],['MAKE WAVES','not oil spills']]};
+  // seasons
+  if(between(320,620)) return {key:'spring',name:'Spring',bg:['#a8e6a1','#fff7b0'],fg:'#2490EB',fg2:'#FF8000',stroke:'rgba(255,255,255,.9)',logo:'logo.svg',
+    emoji:['🌷','🌼','🐝','🌸','🦋'],hero:['🌷','🌼','🐝','🦋','🌸'],lines:[['SPRING','fresh energy'],['BLOOMING','with waves'],['BUZZ','clean power'],['NEW SEASON','same old waves'],['GREEN','and growing']]};
+  if(between(621,922)) return {key:'summer',name:'Summer',bg:['#ffd23f','#2490EB'],fg:'#ffffff',fg2:'#0B3C8C',
+    emoji:['☀️','🏖️','🍦','🕶️','🏄','🌊'],hero:['☀️','🏄','🍦','🕶️','🏖️'],lines:[['SUMMER','sun, sea, waves'],['SURF UP','power up'],['COOL','clean energy'],['BEACH DAY','every day'],['SUNNY','with a chance of waves']]};
+  if(between(923,1220)) return {key:'autumn',name:'Autumn',bg:['#8a3b12','#d9822b'],fg:'#ffffff',fg2:'#ffe0b0',
+    emoji:['🍂','🍁','🍄','🌰','🌧️'],hero:['🍁','🍂','🍄','🌰','🌧️'],lines:[['AUTUMN','storm season = power season'],['STORMY','even better'],['WINDY','bring it on'],['FALLING LEAVES','rising waves'],['COSY','clean energy']]};
+  return {key:'winter',name:'Winter',bg:['#dff1ff','#9cc8f5'],fg:'#0B3C8C',fg2:'#2490EB',stroke:'rgba(255,255,255,.9)',logo:'logo.svg',
+    emoji:['❄️','⛄','🧣','🌨️','☃️'],hero:['⛄','❄️','🧣','☃️','🌨️'],lines:[['WINTER','waves never freeze'],['ICE COLD','still rolling'],['SNOW','problem'],['COSY','clean energy'],['BRRR','power']]};
+}
+function liveryLabel(){ return LIVERY_NAMES[livery]+(livery===2?': '+themeFor(new Date()).name:''); }
+const steel=lam(0x2b3136), rimMat=lam(0x6b737a), braceMat=lam(0x7a3612), hubMat=lam(0x4a5258), plateMat=lam(0x8a949c);
+const floorPt=(x,u)=>{ const z=G.zF0+u/G.len; return new V(x,G.s*u/G.len,z); };
+function buildDevices(){
+  devGroup.traverse(o=>{ if(o.geometry) o.geometry.dispose(); });
+  devGroup.clear(); devices.length=0; troughGroup.add(devGroup);
+  const {len,s}=G;
+  const u0=((S.T-0.1)*len-AXIS_H)/s;   // rest: axis 0.1 m below the water level
+  const uStart=(G.zStart-G.zF0)*len, uEnd=G.zTop*len-TD/s-0.2;   // top of the trough floor (back wall normal to the slope)
+  DRUM_MATS.length=0;
+  for(const x of XS){
+    const dm=makeDrumMat(NDEV-1-XS.indexOf(x)); DRUM_MATS.push(dm);   // 1 to 5 from left to right, seen from the sea
+    const dev=new THREE.Group(); devGroup.add(dev);
+    const rotor=new THREE.Group(); dev.add(rotor);
+    const drum=new THREE.Mesh(new THREE.CylinderGeometry(R_DRUM,R_DRUM,L_DRUM,96),dm.side); drum.rotation.z=Math.PI/2; rotor.add(drum);
+    for(const sg of [-1,1]){
+      const reel=new THREE.Mesh(new THREE.CylinderGeometry(R_REEL,R_REEL,W_REEL,40),hubMat); reel.rotation.z=Math.PI/2; reel.position.x=sg*X_REEL; rotor.add(reel);
+      const mark=new THREE.Mesh(new THREE.BoxGeometry(0.01,0.06,0.5),plateMat); mark.position.x=sg*(X_REEL+W_REEL/2+0.003); rotor.add(mark);
+    }
+    const pend=new THREE.Group(); dev.add(pend);
+    const plates=new THREE.Mesh(new THREE.BoxGeometry(L_DRUM-0.45,0.14,0.7),plateMat); plates.position.y=-0.755; pend.add(plates);
+    const wp=troughGroup.localToWorld(new V(x,0,0));
+    devices.push({dm,x,dev,rotor,pend,u0,u:u0,v:0,swing:0,uMin:uStart+1.4,uMax:uEnd+0.2-R_DRUM-0.05,wx:wp.x,wz:wp.z});
+  }
+  updateDevices(0,0.016);
+  paintAllDrums();
+}
+// ---- drum motion: follows the wave as before; when it has to go down while out of the water it rolls freely until it is in ----
+// WEC force model (artist's impression): mass, drum volume, frontal area and drag, generator braking (half a realistic value), rolling inertia
+const KW=L_DRUM/1.95;   // wider drum: mass, generator and inertia scale with the width, so the motion per metre stays the same
+const M_WEC=3000*KW, V_DRUM=Math.PI*R_DRUM*R_DRUM*L_DRUM, A_WEC=2*R_DRUM*L_DRUM, CD_WEC=2.0, C_PTO=7667*KW, M_ROT=1500*KW;
+const MEE=1.2, PTD=0.6, DPK=0.5, CDDOWN=0.3, TAU_B=0.5, AMPK=0.5, BWC=1.0, UPX=0.5;   // BWC: backwash can balance buoyancy; UPX: extra braking going up while the water already recedes   // AMPK: small waves get slightly more motion, so the stroke is about as large as the wave   // diving in: less water resistance, and buoyancy that builds up over ~0.8 s, so a fast drum plunges under
+const V_MAX=3.5, A_MAX=8;   // max speed along the slope (m/s) and soft cap on acceleration (m/s²)
+function subFrac(d){ const r=R_DRUM; if(d>=r) return 1; if(d<=-r) return 0; const hh=r+d;
+  return (r*r*Math.acos((r-hh)/r)-(r-hh)*Math.sqrt(Math.max(0,2*r*hh-hh*hh)))/(Math.PI*r*r); }
+const _c=new V();
+function centreWorld(d,u){ return troughGroup.localToWorld(_c.copy(floorPt(d.x,u)).addScaledVector(G.n,AXIS_H)); }
+function updateDevices(t,dt){
+  // Force model along the rail (artist's impression, not DualSPHysics): gravity, buoyancy, push/pull of the water,
+  // generator braking in both directions, inertia; soft speed limit and a cushioned stop at the top of the trough.
+  const s=G.s, len=G.len, sinT=s/len;
+  dt=Math.min(Math.max(dt,1e-3),0.05);
+  const n=Math.max(1,Math.ceil(dt/0.004)), h=dt/n;
+  const L0=g*S.te*S.te/(2*Math.PI);
+  const amp=1+AMPK*Math.max(0,1-S.hs/1.5);                    // small waves: stroke about as large as the wave
+  for(const d of devices){
+    if(!d.p0){ d.p0=troughGroup.localToWorld(floorPt(d.x,0).addScaledVector(G.n,AXIS_H)); d.du=troughGroup.localToWorld(floorPt(d.x,1).addScaledVector(G.n,AXIS_H)).sub(d.p0); }
+    for(let k=0;k<n;k++){
+      const tt=t-dt+(k+1)*h;
+      const px=d.p0.x+d.du.x*d.u, pz=d.p0.z+d.du.z*d.u;   // water where the drum actually is, not at a fixed point
+      const e=eta(px,pz,tt), ed=etaDot(px,pz,tt);   // v41B: only the visible sea surface, no run-up
+      const wl=S.T+e, wlD=ed;          // water line on the slope (height) incl. run-up, and its rate
+      const yC=s*d.u/len+AXIS_H/len;                           // height of the drum axis
+      const frac=subFrac(wl-yC);                               // part of the drum under water
+      const Fg=-M_WEC*g*sinT;                                  // gravity along the slope
+      // buoyancy builds up with a short delay when the drum dives in (the water needs a moment to close over it):
+      // a fast entry plunges it deeper, a slow one hardly changes anything
+      d.fb=(d.fb===undefined?frac:d.fb); d.fb+=(frac-d.fb)*Math.min(1,h/(frac>d.fb&&d.v<-0.3?TAU_B:0.08));
+      const Fb=rho*g*V_DRUM*d.fb*sinT;
+      const vw=wlD/sinT*Math.min(1,frac*1.5);                  // water speed along the slope where the drum is wet
+      const rel=vw-d.v;
+      const cdE=d.v<0&&rel>0?CD_WEC*CDDOWN:(rel>0?CD_WEC*MEE:CD_WEC);   // rising water pushes 1.2x harder               // rolling down into the water: little water resistance, so its momentum carries it under
+      let Fd=0.5*rho*cdE*A_WEC*frac*rel*Math.abs(rel);
+      const net=Fg+Fb;
+      const deep=Math.max(0,Math.min(1,(wl-yC-R_DRUM)/0.4));   // drum fully under water: buoyancy gets the upper hand, less generator braking
+      if(frac>0.5 && Fd<0 && net>0) Fd=Math.max(Fd,-BWC*(1-DPK*deep)*net);  // backwash may stop a submerged drum rising, but not pull it under  // backwash may slow a submerged drum, but buoyancy keeps the upper hand
+      let F=net+Fd-(d.v<0?C_PTO/1.44:C_PTO*(1-PTD*deep)*(wlD<0?1+UPX*(1-DPK*deep):1))*d.v;   // generator brakes both ways (less going down, more going up while the water recedes)                                  // generator brakes both ways
+      const mEff=M_WEC+M_ROT+0.5*rho*V_DRUM*frac;
+      let a=A_MAX*Math.tanh(F/mEff/A_MAX);                    // acceleration softly capped, so the speed never jumps
+      const room=d.uMax-0.03-d.u, roomB=d.u-d.uMin-0.03;      // cushioned stops: brake at the rate needed to stop just in time
+      if(d.v>0){ const need=d.v*d.v/(2*Math.max(room,0.02)); if(need>3||room<0.3) a=Math.min(a,-need); }
+      if(d.v<0){ const need=d.v*d.v/(2*Math.max(roomB,0.02)); if(need>3||roomB<0.3) a=Math.max(a,need); }
+      d.v+=a*h;
+      const av=Math.abs(d.v), vk=V_MAX-0.3;                    // soft speed limit: eases into 3.5 m/s
+      if(av>vk) d.v=Math.sign(d.v)*(vk+0.3*Math.tanh((av-vk)/0.3));
+      d.u+=d.v*h;
+      if(d.u>d.uMax){ d.u=d.uMax; d.v=Math.min(d.v,0); }
+      if(d.u<d.uMin){ d.u=d.uMin; d.v=Math.max(d.v,0); }
+    }
+    const acc=(d.v-(d.vPrev||0))/dt; d.vPrev=d.v;
+    d.dev.position.copy(floorPt(d.x,d.u)).addScaledVector(G.n,AXIS_H);
+    d.rotor.rotation.x=d.u/R_REEL;
+    d.swing+=(Math.max(-0.6,Math.min(0.6,Math.atan(acc/G.len/g)))-d.swing)*Math.min(1,dt*3);
+    d.pend.rotation.x=d.swing;
+  }
+}
+
+// ---------- water around the drums: splash when one rolls in, drips when it comes out, wet shine that dries ----------
+const _w=new V();
+function updateSplash(t,dt,on){
+  devices.forEach((d,i)=>{ const c=centreWorld(d,d.u), cx=c.x, cy=c.y, cz=c.z, wy=S.T+eta(cx,cz,t), fr=subFrac(wy-cy), sp=Math.abs(d.v);
+    d.churn=Math.max((d.churn||0)*Math.exp(-dt/1.6), fr>0.02&&fr<1?Math.min(1,sp/2.4):0);
+    d.wet=fr>0.3?1:Math.max(0,(d.wet===undefined?0.4:d.wet)-dt/9);
+    for(const m of d.dm.side) m.wet.value=d.wet;
+    U.uDr.value[i].set(cx,cz,cy,d.churn);
+    if(on && !LOW || on && i%2===0){ const ax=U.uSX.value, oz=U.uSZ.value;
+      if(d.v<-0.7 && fr>0.05 && fr<0.8){ d.acc=(d.acc||0)+dt*70*(sp-0.5);          // sheet of drops thrown out in front
+        while(d.acc>1){ d.acc--; const a=(Math.random()-0.5)*L_DRUM, r=Math.random(), o=R_DRUM*(0.75+0.3*r), v=0.7+sp*(0.35+0.5*Math.random());
+          emit(cx+ax.x*a-oz.x*o, wy+0.05, cz+ax.y*a-oz.y*o, -oz.x*v+ax.x*(Math.random()-0.5)*0.9, 0.6+sp*(0.3+0.65*Math.random()), -oz.y*v+ax.y*(Math.random()-0.5)*0.9, 0.05+0.13*Math.random()*Math.random(), 0.5+0.5*Math.random()); } }
+      if(d.wet>0.75 && fr<0.6 && Math.random()<dt*26){ const a=(Math.random()-0.5)*L_DRUM; emit(cx+ax.x*a-oz.x*0.35, cy-R_DRUM*0.93, cz+ax.y*a-oz.y*0.35, 0,-0.2,0, 0.045, 0.45); } }
+  });
+}
+// ---------- storm: spray where waves hit the piers, spindrift off the crests, rain ----------
+const NP=5000, spP=new Float32Array(NP*3), spV=new Float32Array(NP*3), spA=new Float32Array(NP), spS=new Float32Array(NP), spL=new Float32Array(NP), spL0=new Float32Array(NP);
+for(let i=0;i<NP;i++) spP[i*3+1]=-999;
+const spGeo=new THREE.BufferGeometry();
+spGeo.setAttribute('position',new THREE.BufferAttribute(spP,3)); spGeo.setAttribute('aA',new THREE.BufferAttribute(spA,1)); spGeo.setAttribute('aS',new THREE.BufferAttribute(spS,1));
+const spMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{uPx:{value:600},uNight:U.uNight},
+  vertexShader:`attribute float aA; attribute float aS; uniform float uPx; varying float vA; void main(){ vec4 mv=modelViewMatrix*vec4(position,1.0); gl_Position=projectionMatrix*mv; gl_PointSize=clamp(aS*uPx/max(0.5,-mv.z),1.0,64.0); vA=aA; }`,
+  fragmentShader:`varying float vA; uniform float uNight; void main(){ vec2 q=gl_PointCoord-0.5; float r=dot(q,q); if(r>0.25) discard; float e=1.0-r*4.0; gl_FragColor=vec4(vec3(0.86,0.89,0.90)*mix(vec3(1.0),vec3(0.27,0.33,0.45),uNight),vA*e*e); }`});
+const spray=new THREE.Points(spGeo,spMat); spray.frustumCulled=false; spray.renderOrder=3; scene.add(spray);
+let spNext=0;
+function emit(x,y,z,vx,vy,vz,size,life){ const i=spNext; spNext=(spNext+1)%NP;
+  spP[i*3]=x; spP[i*3+1]=y; spP[i*3+2]=z; spV[i*3]=vx; spV[i*3+1]=vy; spV[i*3+2]=vz; spS[i]=size; spL[i]=spL0[i]=life; }
+// contact points on the wave-facing pier slopes outside the harbour
+let IMP=[];
+function buildImpacts(){
+  IMP=[];
+  for(const pr of PIERS) for(let s0=10; s0<pr.L; s0+=22){
+    const c=pr.at(s0);
+    for(const sg of [1,-1]){
+      const o=c.o.clone().multiplyScalar(sg);
+      if(-(o.x*WIND.x+o.z*WIND.z)<0.25) continue;
+      const q=c.p.clone().addScaledVector(o,HW+CREST/S.s);
+      const i=Math.max(0,Math.min(FW-1,Math.floor((q.x-FX0)/fdx))), j=Math.max(0,Math.min(FH-1,Math.floor((q.z-FZ0)/fdz)));
+      if(maskArr[j*FW+i]>0.2) continue;
+      IMP.push({x:q.x,z:q.z,o,prev:0,last:-99});
+    }
+  }
+}
+function updateSpray(t,dt,on){
+  const W8=8+12*STORM;
+  if(on && STORM>0){
+    const thr=0.33*S.hs;
+    for(const m of IMP){
+      const dx=m.x-camera.position.x, dz=m.z-camera.position.z; if(dx*dx+dz*dz>500*500) continue;
+      const e=eta(m.x,m.z,t);
+      if(e>thr && m.prev<=thr && t-m.last>2){ m.last=t;
+        const n=Math.round(50+90*STORM), up=2.5+S.hs*1.25*STORM;
+        for(let k=0;k<n;k++){ const r=Math.random();
+          emit(m.x+(Math.random()-0.5)*5, e+S.T+0.3, m.z+(Math.random()-0.5)*5,
+            m.o.x*(0.5+Math.random()*1.5)+WIND.x*W8*0.25*r, up*(0.5+0.6*Math.random()), m.o.z*(0.5+Math.random()*1.5)+WIND.z*W8*0.25*r,
+            k%4===0?0.7+Math.random()*0.9:0.12+Math.random()*0.28, 1.2+Math.random()*1.5); }
+      }
+      m.prev=e;
+    }
+    // spindrift blown off the crests around the camera
+    const cand=Math.round(50*STORM);
+    for(let k=0;k<cand;k++){
+      const a=Math.random()*Math.PI*2, rr=15+Math.random()*220, x=camera.position.x+Math.cos(a)*rr, z=camera.position.z+Math.sin(a)*rr;
+      const e=eta(x,z,t);
+      if(e>0.4*S.hs) for(let q=0;q<3;q++) emit(x+Math.random()*2,e+S.T+0.2,z+Math.random()*2, WIND.x*W8*0.6, 0.8+Math.random()*1.5, WIND.z*W8*0.6, 0.25+Math.random()*0.5, 1+Math.random());
+    }
+  }
+  for(let i=0;i<NP;i++){
+    if(spL[i]<=0){ spA[i]=0; continue; }
+    spL[i]-=dt; spV[i*3+1]-=g*0.55*dt;
+    spV[i*3]+=(WIND.x*W8*0.5-spV[i*3])*0.6*dt; spV[i*3+2]+=(WIND.z*W8*0.5-spV[i*3+2])*0.6*dt;
+    spP[i*3]+=spV[i*3]*dt; spP[i*3+1]+=spV[i*3+1]*dt; spP[i*3+2]+=spV[i*3+2]*dt;
+    spA[i]=on?(spS[i]>0.5?0.22:0.55)*Math.min(1,spL[i]/spL0[i]*2):0;   // large = faint mist, small = drops
+    if(spL[i]<=0){ spA[i]=0; spP[i*3+1]=-999; }
+  }
+  spGeo.attributes.position.needsUpdate=true; spGeo.attributes.aA.needsUpdate=true; spGeo.attributes.aS.needsUpdate=true;
+}
+const NR=2500, rnP=new Float32Array(NR*6), rnO=new Float32Array(NR*3);
+for(let i=0;i<NR;i++){ rnO[i*3]=(Math.random()-0.5)*80; rnO[i*3+1]=Math.random()*40-5; rnO[i*3+2]=(Math.random()-0.5)*80; }
+const rnGeo=new THREE.BufferGeometry(); rnGeo.setAttribute('position',new THREE.BufferAttribute(rnP,3));
+const rnMat=new THREE.LineBasicMaterial({color:0xc9d3d8,transparent:true,opacity:0,depthWrite:false});
+const rain=new THREE.LineSegments(rnGeo,rnMat); rain.frustumCulled=false; rain.renderOrder=3; scene.add(rain);
+function updateRain(dt,on){
+  rain.visible=on && STORM>0; if(!rain.visible) return;
+  rnMat.opacity=(0.25+0.35*STORM)*(1-0.65*U.uNight.value);
+  const W8=8+12*STORM, vx=WIND.x*W8*0.5, vz=WIND.z*W8*0.5, vy=-9, cx=camera.position.x, cy=camera.position.y, cz=camera.position.z;
+  const wrap=(v,h)=>((v+h)%(2*h)+2*h)%(2*h)-h;
+  for(let i=0;i<NR;i++){
+    rnO[i*3]=wrap(rnO[i*3]+vx*dt,40); rnO[i*3+2]=wrap(rnO[i*3+2]+vz*dt,40); rnO[i*3+1]=wrap(rnO[i*3+1]-15+vy*dt,20)+15;
+    const x=cx+rnO[i*3], y=cy+rnO[i*3+1], z=cz+rnO[i*3+2];
+    rnP[i*6]=x; rnP[i*6+1]=y; rnP[i*6+2]=z; rnP[i*6+3]=x-vx*0.07; rnP[i*6+4]=y-vy*0.07; rnP[i*6+5]=z-vz*0.07;
+  }
+  rnGeo.attributes.position.needsUpdate=true;
+}
+
+function siteUniforms(){ const p=troughGroup.position, x=new V(1,0,0).applyQuaternion(troughGroup.quaternion), z=new V(0,0,1).applyQuaternion(troughGroup.quaternion);
+  U.uSiteO.value.set(p.x,p.z); U.uSX.value.set(x.x,x.z); U.uSZ.value.set(z.x,z.z);
+  pierGroup.traverse(o=>o.layers.enable(2)); troughGroup.traverse(o=>o.layers.enable(2)); devGroup.traverse(o=>{ o.layers.disable(2); o.layers.enable(1); });
+  scene.updateMatrixWorld(true); renderShadow(shS,troughGroup.localToWorld(new V(0,1,0))); }
+function rebuildAll(){ U.uDepth.value=S.h; U.uSlope.value=S.s; buildTerrain(); buildPier(); buildFloor(); rebuildWaves(); buildDevices(); buildImpacts(); siteUniforms(); updateReadout(); }
+
+// ---------- readout ----------
+function updateReadout(){
+  const w=2*Math.PI/S.te, k=kFromOmega(w,S.h), kh=k*S.h;
+  const n=0.5*(1+2*kh/Math.sinh(2*kh)), cg=n*w/k;
+  const P=rho*g*S.hs*S.hs*cg/16/1000;
+  $('pw').textContent=P.toFixed(1).replace('.',',');
+  $('pill').hidden=!(S.hs/S.h>0.6);   // only shown when the waves break at the drums
+  $('hsSum').textContent=nl(S.hs,1)+' m'; $('hsO').textContent=nl(S.hs,1)+' m'; $('teO').textContent=nl(S.te,1)+' s'; $('tideO').textContent=(S.T>=0?'+':'−')+Math.abs(S.T).toFixed(1).replace('.',',')+' m'; $('tide').title='NAP '+$('tideO').textContent; $('fD').textContent=S.h.toFixed(1).replace('.',',')+' m'; $('fW').textContent=STORM>0?'storm met regen':(CLOUD<0.05?(SKY.alt<-0.8?'helder':'zonnig'):(CLOUD<0.6?'half bewolkt':'bewolkt')); $('fH').textContent=Math.min(S.hs,HS_HARBOUR).toFixed(1).replace('.',',')+' m';
+  $('fL').textContent=(2*Math.PI/k).toFixed(0)+' m'; $('fC').textContent=(cg.toFixed(1)+' m/s').replace('.',','); $('fB').textContent=((S.hs/S.h).toFixed(2)).replace('.',',');
+  const si=SLOPES.findIndex(v=>Math.abs(v-S.s)<0.01); $('slope').value=si; $('slO').textContent=SLOPE_LBL[si];
+}
+// ---------- live wave height from buoy IJGeul 1 (Waterinfo, via the Claude desktop app's browser) ----------
+const DATA_URL='https://dutchwavepower.com/golfdataNL/data/IJGeul1.json';   // filled every ~10 min by GitHub Actions
+const LIVE_URL='https://waterinfo.rws.nl/api/point/latestmeasurement?parameterId=golfhoogte', BR='host:claude_browser';
+let mcpNs=null, liveOn=false, liveTab=null, liveTimer=null, liveBusy=false;
+let mcpP=null;
+function getMcp(){ if(!mcpP) mcpP=(async()=>{ for(let i=0;i<25&&!(window.claude&&window.claude.use);i++) await new Promise(r=>setTimeout(r,200));
+  if(!(window.claude&&window.claude.use)) return null; try{ return await window.claude.use('mcp'); }catch(e){ return null; } })(); return mcpP; }
+const txt=r=>{ if(!r) return ''; if(typeof r.payload==='string') return r.payload; return (r.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('\n'); };
+function liveStatus(html,err){ const s=$('liveS'); s.innerHTML=html; s.className=err?'err':''; }
+function liveErr(e){
+  const c=e&&e.code;
+  if(c==='server_not_connected'||c==='not_granted'||c==='capability_disabled'||c==='capability_removed') return 'Geen live data: het GitHub-bestand was niet bereikbaar en de Claude-desktopapp ook niet.';
+  if(c==='not_in_manifest'||c==='approval_required'||c==='cancelled'||c==='consent_required') return 'Geen toestemming om Waterinfo te lezen. Klik opnieuw op Live om het toe te staan.';
+  if(c==='tool_error') return 'Waterinfo gaf een fout: '+(e.message||'onbekend');
+  return 'Waterinfo is nu niet bereikbaar. Probeer het later opnieuw.';
+}
+// foam streaks on the sea: with live wind they appear from 5 Bft (8 m/s) and grow up to 9 Bft; without live wind they follow the storm (from Hs 4 m)
+var liveWindMs=null;
+function updateStreak(){ U.uStreak.value = liveWindMs!=null ? (liveWindMs<8 ? 0 : 0.35+0.65*Math.min(1,(liveWindMs-8)/12.8)) : STORM; }
+const PTS_NL=['N','NNO','NO','ONO','O','OZO','ZO','ZZO','Z','ZZW','ZW','WZW','W','WNW','NW','NNW'];
+function applyLive(hs,whenStr,via,x){
+  x=x||{};
+  const when=new Date(whenStr);
+  if(hs!=null){ S.hs=Math.max(0.3,Math.min(6,hs)); $('hs').value=S.hs; enforceSeaState(); }
+  let windTxt='', tideTxt='';
+  if(x.wind_van_graden!=null){   // wind FROM this bearing (0 = north, 90 = east); world x = east, z = south
+    const th=x.wind_van_graden*Math.PI/180; WIND.set(-Math.sin(th),0,Math.cos(th)); U.uWind.value.set(WIND.x,WIND.z);
+  }
+  liveWindMs = x.wind_ms!=null ? +x.wind_ms : null;
+  if(x.wind_ms!=null){
+    const dir=x.wind_van_graden!=null?PTS_NL[Math.round(x.wind_van_graden/22.5)%16]+' ':'';
+    windTxt=' · wind '+dir+nl(x.wind_ms,1)+' m/s'+(x.wind_bft!=null?' ('+x.wind_bft+' Bft)':'')+(x.windstoot_ms!=null?', stoten '+nl(x.windstoot_ms,1):'');
+  }
+  if(x.waterstand_nap_m!=null){
+    const T=Math.max(-1,Math.min(1.5,Math.round(x.waterstand_nap_m*10)/10));
+    $('tide').value=T; $('tide').dispatchEvent(new Event('input'));
+    tideTxt=' · waterstand '+(x.waterstand_nap_m>=0?'+':'−')+nl(Math.abs(x.waterstand_nap_m),2)+' m NAP';
+  }
+  rebuildWaves(); updateReadout();
+  const tm=isNaN(when)?whenStr:when.toLocaleString('nl-NL',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+  $('liveBadge').classList.add('on');
+  liveStatus((hs!=null?'IJGeul 1: <b>'+nl(hs,2)+' m</b>'+(hs>6?' (boven schaal, getoond als 6 m)':''):'')+windTxt+tideTxt+' · meting '+tm+' · via '+via);
+}
+// open/closed status of the piers (IJmuider Reddingsbrigade), read hourly by the GitHub job; older than 6 hours counts as unknown
+var PIER={z:null,n:null,at:0};
+const PIER_URL='https://www.ijrb.nl/strand-ijmuiden/zuid-en-noordpier/';
+function applyPiers(z,n,at){
+  const ok=v=>v==='open'||v==='gesloten'?v:null, t=at?new Date(at).getTime():0; PIER={z:ok(z),n:ok(n),at:t}; showPiers(); }
+function showPiers(){
+  const old=!(PIER.at&&Date.now()-PIER.at<6*3600e3); if(old){ PIER.z=PIER.n=null; }
+  [['pZ',PIER.z],['pN',PIER.n]].forEach(([id,v])=>{ const e=$(id); e.className='pier'+(v==='open'?' open':v==='gesloten'?' shut':''); e.querySelector('b').textContent=v||'onbekend'; });
+  $('piers').hidden=false;
+  $('pierWhen').textContent=PIER.z||PIER.n?'Laatst gelezen: '+new Date(PIER.at).toLocaleString('nl-NL',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'.':'De status is nu niet beschikbaar.'; }
+async function pollPiers(){ try{ const r=await fetch(DATA_URL+'?t='+Date.now(),{cache:'no-store'}); if(r.ok){ const j=await r.json(); applyPiers(j.zuidpier,j.noordpier,j.pier_opgehaald); return; } }catch(e){} showPiers(); }
+setInterval(pollPiers,10*60*1000);
+async function fetchGithub(){   // first choice: the JSON file on GitHub Pages (works in any browser, if the page may fetch it)
+  try{
+    const r=await fetch(DATA_URL+'?t='+Date.now(),{cache:'no-store'});
+    if(!r.ok) return false;
+    const j=await r.json();
+    if(j) applyPiers(j.zuidpier,j.noordpier,j.pier_opgehaald);
+    if(!(j&&(j.hs_m>0||j.wind_ms!=null||j.waterstand_nap_m!=null))) return false;
+    if(liveOn) applyLive(j.hs_m>0&&j.hs_m<20?+j.hs_m:null,j.gemeten||j.wind_gemeten,'GitHub',j);
+    return true;
+  }catch(e){ return false; }
+}
+async function fetchLive(){
+  if(liveBusy) return; liveBusy=true;
+  try{
+    if(await fetchGithub()) return;
+    const m=await getMcp();
+    if(!m){ throw {code:'not_granted'}; }
+    if(!liveTab){
+      const r=await m.callTool(BR,'preview_start',{url:LIVE_URL},{cache:false});
+      const mt=txt(r).match(/tabId\s+([^)\s]+)/); liveTab=mt?mt[1]:null;
+    } else {
+      await m.callTool(BR,'navigate',{url:LIVE_URL,tabId:liveTab},{cache:false});
+    }
+    const pr=await m.callTool(BR,'get_page_text',liveTab?{tabId:liveTab,max_chars:200000}:{max_chars:200000},{cache:false});
+    const t=txt(pr);
+    const mm=t.match(/"locationCode"\s*:\s*"ijgeul\.1"\s*,\s*"latestValue"\s*:\s*(-?[\d.]+)\s*,\s*"dateTime"\s*:\s*"([^"]+)"/i);
+    if(!mm) throw {code:'tool_error',message:'geen meting van IJGeul 1 gevonden'};
+    const hs=+mm[1]/100;
+    if(!liveOn) return;
+    applyLive(hs,mm[2],'Claude-app');
+    try{ await m.callTool(BR,'navigate',liveTab?{url:PIER_URL,tabId:liveTab}:{url:PIER_URL},{cache:false});   // pier status through the same tab
+      const pt=txt(await m.callTool(BR,'get_page_text',liveTab?{tabId:liveTab,max_chars:60000}:{max_chars:60000},{cache:false}));
+      const st=nm=>{ const k=pt.match(new RegExp(nm+'\\W{0,12}is\\s+(\\S+)','i')); return !k?null:/gesloten|dicht/i.test(k[1])?'gesloten':/open|toegankelijk/i.test(k[1])?'open':null; };
+      applyPiers(st('Zuidpier'),st('Noordpier'),Date.now()); }catch(e){}
+  }catch(e){
+    liveStatus(liveErr(e),true);
+    if(e&&(e.code==='server_not_connected'||e.code==='not_granted'||e.code==='not_in_manifest'||e.code==='approval_required'||e.code==='cancelled'||e.code==='capability_disabled')) setLive(false,true);
+    if(e&&e.code==='tool_error') liveTab=null;
+  }finally{ liveBusy=false; }
+}
+function setLive(on,keepMsg){
+  liveOn=on; $('live').setAttribute('aria-pressed',String(on)); if(!on){ $('liveBadge').classList.remove('on'); liveWindMs=null; updateStreak(); WIND.copy(WIND0); U.uWind.value.set(WIND.x,WIND.z); }
+  clearInterval(liveTimer); liveTimer=null;
+  if(on){ liveStatus('Meting ophalen…'); fetchLive(); liveTimer=setInterval(fetchLive,10*60*1000); }
+  else if(!keepMsg) liveStatus('Golfhoogte van de meetboei, via Waterinfo');
+}
+$('live').addEventListener('click',()=>setLive(!liveOn));
+// drum design button: 1 Dutch Wave Power -> 2 oil drums -> 3 theme of the day -> 4 fruit machine -> back to 1
+function showLivery(){ $('liveryS').innerHTML='Ontwerp '+(livery+1)+' van 4: <b>'+liveryLabel()+'</b>'; }
+// The light follows the real time in IJmuiden (sun position from date and time); the slider or "Avondlicht" overrules it.
+const amsF=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Amsterdam',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+let DAY=null, clockA=null, clockMode='real', lastReal=0, shadAt=null;
+function amsNow(){ const n=new Date(), p={}; amsF.formatToParts(n).forEach(q=>p[q.type]=+q.value);
+  const wall=Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute,p.second); return {day0:Date.UTC(p.year,p.month-1,p.day),off:Math.round((wall-n.getTime())/60000),min:p.hour*60+p.minute+p.second/60}; }
+function sunAt(min){   // altitude and azimuth (from north, clockwise) in radians
+  const D=Math.PI/180, d=(DAY.day0+(min-DAY.off)*60000)/86400000-10957.5, gg=(357.529+0.98560028*d)*D, q=280.459+0.98564736*d, L=(q+1.915*Math.sin(gg)+0.02*Math.sin(2*gg))*D, e=23.439*D;
+  const ra=Math.atan2(Math.cos(e)*Math.sin(L),Math.cos(L)), dec=Math.asin(Math.sin(e)*Math.sin(L)), H=((18.697374558+24.06570982441908*d)*15+4.555)*D-ra, la=52.463*D;
+  return {alt:Math.asin(Math.sin(la)*Math.sin(dec)+Math.cos(la)*Math.cos(dec)*Math.cos(H)),az:Math.PI+Math.atan2(Math.sin(H),Math.cos(H)*Math.sin(la)-Math.tan(dec)*Math.cos(la))}; }
+const hhmm=m=>{ m=Math.floor(((m%1440)+1440)%1440); return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'); };
+function newDay(n){ DAY=n; DAY.up=DAY.down=DAY.gold=null; let a0=sunAt(0).alt; for(let m=1;m<1440;m++){ const a=sunAt(m).alt, h=-0.0145, g5=0.087; if(a0<h&&a>=h) DAY.up=m; if(a0>=h&&a<h) DAY.down=m; if(a0>=g5&&a<g5) DAY.gold=m; a0=a; }
+  $('sunS').textContent='Zon op '+hhmm(DAY.up)+', onder '+hhmm(DAY.down); }
+const sst=(a,b,x)=>{ x=Math.max(0,Math.min(1,(x-a)/(b-a))); return x*x*(3-2*x); };
+function setLamps(){   // lights for the plain materials
+  const k=U.uDusk.value, n=U.uNight.value, mx=(a,b)=>a+(b-a)*n;
+  hemi.intensity=(0.75-0.15*CLOUD); hemi.color.setRGB(mx(0.81-0.08*k,0.24),mx(0.88-0.18*k,0.31),mx(0.92-0.08*k,0.46)); hemi.groundColor.setRGB(mx(0.353,0.07),mx(0.353,0.09),mx(0.282,0.12));
+  dl.intensity=0.9*(1-0.65*CLOUD)*U.uDir.value; dl.color.setRGB(mx(1,0.33),mx(0.945-0.25*k,0.41),mx(0.86-0.42*k,0.56)); }
+function applyClock(min){
+  SKY.min=((min%1440)+1440)%1440; const q=sunAt(SKY.min), alt=q.alt*180/Math.PI; SKY.alt=alt;
+  U.uDusk.value=1-sst(2.5,13,alt); U.uNight.value=1-sst(-11,-1,alt);
+  if(alt>-7){ const a=Math.max(q.alt,0.05); sunDir.set(Math.sin(q.az)*Math.cos(a),Math.sin(a),-Math.cos(q.az)*Math.cos(a)); U.uDir.value=sst(-4,3,alt); }
+  else { sunDir.set(-0.62,0.50,0.60).normalize(); U.uDir.value=sst(7,12,-alt); }   // moonlight from the south-west: artistic, not the real moon
+  dl.position.copy(sunDir).multiplyScalar(100); setLamps();
+  if(!shadAt || shadAt.angleTo(sunDir)>0.004){ shadAt=sunDir.clone(); renderShadow(shS,troughGroup.localToWorld(new V(0,1,0))); }
+  $('clSum').textContent=hhmm(SKY.min); $('clockO').textContent=hhmm(SKY.min)+(clockMode==='real'?' · echte tijd':''); if(document.activeElement!==$('clock')||clockMode!=='set') $('clock').value=SKY.min; }
+function goClock(mode,min){ clockMode=mode; $('now').setAttribute('aria-pressed',String(mode==='real')); $('dusk').setAttribute('aria-pressed',String(mode==='dusk'));
+  let d=((min-SKY.min)%1440+1440)%1440; if(d>720) d-=1440; clockA={a:SKY.min,d,s:performance.now()}; }   // the light glides to the chosen hour
+function realMin(){ const n=amsNow(); if(!DAY||n.day0!==DAY.day0||n.off!==DAY.off) newDay(n); return n.min; }
+function updateClock(){
+  if(clockA){ const k=Math.min((performance.now()-clockA.s)/2500,1); applyClock(clockA.a+clockA.d*k*k*(3-2*k)); if(k>=1){ clockA=null; updateReadout(); } }
+  else if(clockMode==='real' && performance.now()-lastReal>10000){ lastReal=performance.now(); applyClock(realMin()); updateReadout(); } }
+$('clock').addEventListener('input',()=>{ clockMode='set'; clockA=null; $('now').setAttribute('aria-pressed','false'); $('dusk').setAttribute('aria-pressed','false'); applyClock(+$('clock').value); updateReadout(); });
+$('now').addEventListener('click',()=>goClock('real',realMin()));
+$('dusk').addEventListener('click',()=>clockMode==='dusk'?goClock('real',realMin()):goClock('dusk',DAY.gold));
+$('livery').addEventListener('click',()=>{ livery=(livery+1)%4; try{ localStorage.setItem('dwp-drum-livery',String(livery)); }catch(e){} showLivery(); paintAllDrums(); });
+showLivery();
+// on opening: use the live IJGeul 1 data when the GitHub file is reachable, otherwise keep the preset
+showPiers();
+(async()=>{ try{ const r=await fetch(DATA_URL+'?t='+Date.now(),{cache:'no-store'}); if(!r.ok) return;
+  const j=await r.json(); if(j) applyPiers(j.zuidpier,j.noordpier,j.pier_opgehaald); if(j&&(j.hs_m>0||j.wind_ms!=null||j.waterstand_nap_m!=null)&&!liveOn) setLive(true); }catch(e){} })();
+
+// physically possible sea states: limit the wave steepness Hs/L0 to 1:16
+const STEEP=1/16;
+const teMin=hs=>Math.sqrt(2*Math.PI*hs/(g*STEEP));
+function enforceSeaState(){
+  const m=Math.ceil(teMin(S.hs)*10)/10;
+  if(S.te<m){ S.te=m; $('te').value=m; }
+  $('teLim').style.width=Math.max(0,Math.min(100,(m-3)/7*100))+'%';
+  $('te').title='Bij Hₛ '+S.hs.toFixed(1).replace('.',',')+' m is de periode minimaal '+m.toFixed(1).replace('.',',')+' s';
+}
+['hs','te','tide'].forEach(id=>$(id).addEventListener('input',e=>{
+  if(tour) stopTour(true);
+  // moving the wave height or water level yourself overrules the live data: live switches off, your setting stays
+  if(liveOn && e.isTrusted && (id==='hs'||id==='tide')){ setLive(false,true); liveStatus('Live uit: je stelt nu zelf in. Klik op Live IJGeul 1 om de metingen weer te volgen.'); }
+  const v=+e.target.value; if(id==='hs')S.hs=v; if(id==='te')S.te=v;
+  enforceSeaState();
+  if(id==='tide'){ S.T=v; S.h=DEP+S.T; U.uTide.value=S.T; for(const d of devices){ d.u0=((S.T-0.1)*G.len-AXIS_H)/G.s; } }
+  rebuildWaves(); updateReadout();
+}));
+$('slope').addEventListener('input',e=>{ S.s=SLOPES[+e.target.value]; rebuildAll(); });
+// ---------- settings sheet: button, summary, handle (tap or swipe), Esc; four short tabs instead of one long list ----------
+function setSheet(open){ $('body').hidden=!open; $('tog').setAttribute('aria-expanded',String(open)); $('togT').textContent=open?'Sluiten':'Instellingen'; }
+const sheetOpen=()=>!$('body').hidden;
+['tog','sum'].forEach(id=>$(id).addEventListener('click',()=>setSheet(!sheetOpen())));
+{ let y0=null, done=false; const h=$('grab');
+  h.addEventListener('pointerdown',e=>{ y0=e.clientY; done=false; h.setPointerCapture(e.pointerId); });
+  h.addEventListener('pointermove',e=>{ if(y0!=null&&!done&&Math.abs(e.clientY-y0)>22){ done=true; setSheet(e.clientY<y0); } });
+  h.addEventListener('pointerup',()=>{ y0=null; }); h.addEventListener('pointercancel',()=>{ y0=null; done=true; });
+  h.addEventListener('click',()=>{ if(!done) setSheet(!sheetOpen()); done=false; }); }
+const showTab=k=>{ for(let i=0;i<4;i++){ $('tb'+i).setAttribute('aria-selected',String(i===k)); $('tb'+i).tabIndex=i===k?0:-1; $('tp'+i).hidden=i!==k; } };
+for(let i=0;i<4;i++){ $('tb'+i).addEventListener('click',()=>showTab(i)); $('tb'+i).addEventListener('keydown',e=>{ const d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?3:0; if(d){ const n=(i+d)%4; showTab(n); $('tb'+n).focus(); } }); }
+const setInfo=on=>{ $('veil').hidden=!on; (on?$('infoX'):$('info')).focus(); };
+$('info').addEventListener('click',()=>setInfo(true)); $('infoX').addEventListener('click',()=>setInfo(false)); $('veil').addEventListener('click',e=>{ if(e.target===$('veil')) setInfo(false); });
+addEventListener('keydown',e=>{ if(e.key==='Escape'){ if(!$('veil').hidden) setInfo(false); else if(sheetOpen()) setSheet(false); } });
+
+// ---------- camera views ----------
+let anim=null;
+const loc=(x,y,z)=>troughGroup.localToWorld(new V(x,y,z));
+const mloc=()=>floorPt(0,devices[0].u0).addScaledVector(G.n,AXIS_H);
+const views=[
+  ()=>{ const c=M(820,640); return {p:c.clone().add(new V(-1350,1500,1250)),t:c}; },
+  ()=>{ const m=mloc(); return {p:loc(m.x+4.4,m.y+6.9,m.z-13.1),t:loc(m.x,m.y+0.3,m.z+1)}; },
+  ()=>{ const m=mloc(), p=loc(m.x-5,0,m.z-11); p.y=S.T-Math.min(2.4,S.h*0.4); return {p,t:loc(m.x,m.y-0.6,m.z)}; },
+  ()=>{ const E=PIERS[0].smp[PIERS[0].N]; return {p:E.p.clone().add(new V(-70,28,-50)),t:E.p.clone().add(new V(0,5,0))}; },
+  ()=>{ const E=PIERS[1].smp[PIERS[1].N]; return {p:E.p.clone().add(new V(-45,18,40)),t:E.p.clone().add(new V(0,4,0))}; }
+];
+function goView(i,instant,dur){
+  ['v0','v1','v2','v3','v4'].forEach((id,j)=>$(id).setAttribute('aria-pressed',j===i?'true':'false'));
+  const v=views[i](); if(camera.aspect<1.25&&i!==0&&i!==2){ v.p.sub(v.t).multiplyScalar(Math.min(2.6,Math.pow(1.25/camera.aspect,i===1?0.80:0.45))).add(v.t); }
+  if(instant||matchMedia('(prefers-reduced-motion: reduce)').matches){ camera.position.copy(v.p); controls.target.copy(v.t); return; }
+  anim={p0:camera.position.clone(),t0:controls.target.clone(),p1:v.p,t1:v.t,start:performance.now(),dur:dur||1500};
+}
+[0,1,2,3,4].forEach(i=>$('v'+i).addEventListener('click',()=>{ stopTour(); goView(i); }));
+// ---------- guided tour ----------
+const TOUR=[
+  {v:0,hold:7,txt:'IJmuiden: Noord- en Zuidpier',sub:'Vijf golfenergieomzetters aan de westkant van de Zuidpier, waar de golven het meest recht op de pier komen'},
+  {v:1,hold:8,txt:'Vijf golfenergieomzetters in verdiepte bakken',sub:'De drijvers rollen met de golf langs het talud op en neer'},
+  {v:2,hold:7,txt:'Onder water',sub:'De haspels rollen in sleuven in de bakwanden'},
+  {v:3,hold:6,txt:'Pierkop zuid',sub:'Met het groene havenlicht'},
+  {v:4,hold:6,txt:'Pierkop noord',sub:'Met het rode havenlicht'},
+  {v:1,hold:9,txt:'Bij storm',sub:'Hₛ 5 m en Tₑ 9 s: witte koppen, buiswater en regen',sea:{hs:5,te:9}},
+  {v:0,hold:5,txt:'Terug naar het overzicht',sub:'Stel zelf golfhoogte, periode, waterstand en talud in met de schuiven',restore:true}
+];
+let tour=null;
+function setSea(hs,te){ S.hs=hs; $('hs').value=hs; S.te=te; $('te').value=te; enforceSeaState(); rebuildWaves(); updateReadout(); }
+function tourStep(){
+  if(!tour) return;
+  if(tour.i>=TOUR.length){ stopTour(); return; }
+  const st=TOUR[tour.i];
+  if(st.sea) setSea(st.sea.hs,st.sea.te);
+  if(st.restore) setSea(tour.hs,tour.te);
+  goView(st.v,false,3200);
+  $('cap').innerHTML=st.txt+'<small>'+st.sub+'</small>'; $('cap').hidden=false;
+  controls.autoRotate=false;
+  tour.timer=setTimeout(()=>{ if(!tour) return; controls.autoRotate=true; controls.autoRotateSpeed=0.5;
+    tour.timer=setTimeout(()=>{ if(!tour) return; tour.i++; tourStep(); },(st.hold-3.2)*1000); },3200);
+}
+function startTour(){ stopTour(); tour={i:0,hs:S.hs,te:S.te,timer:null}; $('tour').setAttribute('aria-pressed','true'); $('tour').textContent='Stop rondleiding'; tourStep(); }
+function stopTour(keepSea){
+  if(!tour) return;
+  clearTimeout(tour.timer); const t0=tour; tour=null;
+  if(!keepSea && (S.hs!==t0.hs||S.te!==t0.te)) setSea(t0.hs,t0.te);
+  controls.autoRotate=false; $('cap').hidden=true;
+  $('tour').setAttribute('aria-pressed','false'); $('tour').textContent='Rondleiding';
+}
+$('tour').addEventListener('click',()=>{ tour?stopTour():startTour(); });
+controls.addEventListener('start',()=>{ if(tour) stopTour(); });
+
+function resize(){ const w=innerWidth,h=innerHeight; renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix();
+  spMat.uniforms.uPx.value=h*renderer.getPixelRatio()/(2*Math.tan(camera.fov*Math.PI/360)); }
+addEventListener('resize',resize); resize();
+
+enforceSeaState(); rebuildAll(); goView(1,true);
+
+
+const clock=new THREE.Clock(); let t=0, fpsN=0, fpsT=0, fpsL=performance.now();
+const underFog=new THREE.FogExp2(0x0d4249,0.09);
+let viewOff=0, viewW=0, viewH=0;
+function frame(){
+  const dt=Math.min(clock.getDelta(),0.05); t+=dt; U.uTime.value=t;
+  if(anim){ const k=Math.min((performance.now()-anim.start)/(anim.dur||1500),1), e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+    camera.position.lerpVectors(anim.p0,anim.p1,e); controls.target.lerpVectors(anim.t0,anim.t1,e); if(k>=1)anim=null; }
+  updateClock();
+  { const nr=Math.max(0.3,Math.min(25,(camera.position.y-15)*0.03)); if(Math.abs(nr-camera.near)>0.02*camera.near){ camera.near=nr; camera.updateProjectionMatrix(); } }   // high up: move the near plane out, so far water and beach no longer flicker
+  { const want=Math.round(Math.min(innerHeight*0.28,$('panel').offsetHeight*0.42)); if(Math.abs(want-viewOff)>0.6||viewW!==innerWidth||viewH!==innerHeight){ viewOff+=(want-viewOff)*(viewW?0.14:1); viewW=innerWidth; viewH=innerHeight; camera.setViewOffset(viewW,viewH,0,viewOff,viewW,viewH); } }
+  controls.update();
+  const fy=floorYjs(camera.position.x,camera.position.z)+0.3; if(camera.position.y<fy) camera.position.y=fy;
+  water.position.set(Math.round(camera.position.x/DXW)*DXW,S.T,Math.round(camera.position.z/DXW)*DXW);
+  const under=camera.position.y<eta(camera.position.x,camera.position.z,t)+S.T;
+  U.uUnder.value=under?1:0; sky.visible=!under; scene.fog=under?underFog:null;
+  scene.background.set(under?0x0d4249:0x9fb4bf).multiplyScalar(1-0.8*U.uNight.value); underFog.color.set(0x0d4249).multiplyScalar(1-0.8*U.uNight.value);
+  updateDevices(t,dt); updateSplash(t,dt,!under); updateSpray(t,dt,!under); updateRain(dt,!under); updateFolk(t,dt);
+  if(CLOUD<0.98) renderShadow(shD,troughGroup.localToWorld(_w.set(0,0.2,0)));
+  renderer.render(scene,camera);
+  // too slow on this device: lower the resolution step by step
+  if(t>4){ fpsN++; fpsT+=performance.now()-fpsL; if(fpsN>=60){ const ms=fpsT/fpsN; fpsN=0; fpsT=0; const pr=renderer.getPixelRatio(); if(ms>34 && ms<1000 && pr>1){ renderer.setPixelRatio(Math.max(1,pr-0.35)); resize(); } } }
+  fpsL=performance.now();
+  requestAnimationFrame(frame);
+}
+applyClock(realMin()); lastReal=performance.now(); updateReadout();
+requestAnimationFrame(frame);
+})();
+</script>
+<script>
+// app: install button or instructions, and offline start
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+{ const q=id=>document.getElementById(id), alone=matchMedia('(display-mode: standalone)').matches||navigator.standalone, ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1); let ask=null;
+  if(!alone){ q('appBox').hidden=false;
+    q('appTip').textContent=ios?'Zet op je telefoon: tik op het deel-icoon van Safari en kies "Zet op beginscherm".':'Zet op je telefoon: open deze pagina op je telefoon en kies in het browsermenu "App installeren" of "Toevoegen aan startscherm".';
+    addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); ask=e; q('appGo').hidden=false; q('appTip').hidden=true; });
+    q('appGo').addEventListener('click',()=>{ if(ask){ ask.prompt(); ask=null; } });
+    addEventListener('appinstalled',()=>{ q('appBox').hidden=true; }); } }
+</script>
+
+</body></html>

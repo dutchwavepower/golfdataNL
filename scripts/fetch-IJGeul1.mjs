@@ -1,6 +1,7 @@
 // Haalt elke run de laatste metingen bij IJmuiden op en schrijft ze naar data/IJGeul1.json (via GitHub Pages gepubliceerd):
 //  - golfhoogte van meetboei IJGeul 1 (Rijkswaterstaat Waterinfo)
 //  - wind, windrichting en windstoten op de Zuidpier, waterstand IJmuiden Haven (HMC Infobord IJmuiden)
+//  - open/gesloten van de Zuidpier en Noordpier (IJmuider Reddingsbrigade, ijrb.nl)
 // Lukt een bron niet, dan blijven die velden leeg; alleen als er helemaal niets binnenkomt, faalt de run.
 // Draait in GitHub Actions met Node 20 of nieuwer; geen extra pakketten nodig.
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -76,6 +77,24 @@ async function infobord() {
   return out;
 }
 
+// ---------- status van de pieren: IJmuider Reddingsbrigade ----------
+const PIEREN = 'https://www.ijrb.nl/strand-ijmuiden/zuid-en-noordpier/';
+export function pierStatus(html, naam) {   // <strong>Zuidpier</strong><br>is gesloten
+  const m = html.match(new RegExp('<strong>\\s*' + naam + '\\s*</strong>(?:\\s|<[^>]*>)*is\\s+(?:nu\\s+)?([a-z]+)', 'i'));
+  if (!m) return null;
+  if (/^(gesloten|dicht)/i.test(m[1])) return 'gesloten';
+  if (/^(open|geopend|toegankelijk)/i.test(m[1])) return 'open';
+  return null;                             // onbekende tekst: liever geen status dan een verkeerde
+}
+async function pieren() {
+  const res = await fetch(PIEREN, { headers: { ...UA, Accept: 'text/html' }, signal: AbortSignal.timeout(20000) });
+  if (!res.ok) throw new Error(`Pierstatus: HTTP ${res.status}`);
+  const html = await res.text();
+  const z = pierStatus(html, 'Zuidpier'), n = pierStatus(html, 'Noordpier');
+  if (!z && !n) throw new Error('Pierstatus: niet gevonden op de pagina');
+  return { zuidpier: z, noordpier: n, pier_opgehaald: new Date().toISOString() };
+}
+
 // ---------- samenvoegen ----------
 const out = { station: 'IJGeul 1', bron: 'Rijkswaterstaat (Waterinfo en HMC Infobord IJmuiden)' };
 let ok = false;
@@ -92,6 +111,9 @@ try {
   Object.assign(out, { windrichting: null, wind_van_graden: null, wind_bft: null, wind_ms: null, windstoot_ms: null, wind_gemeten: null, waterstand_nap_m: null, waterstand_gemeten: null }, ib);
   if (ib.wind_ms != null || ib.waterstand_nap_m != null) ok = true;
 } catch (e) { console.warn(e.message); }
+
+Object.assign(out, { zuidpier: null, noordpier: null, pier_opgehaald: null });
+try { Object.assign(out, await pieren()); } catch (e) { console.warn(e.message); }
 
 if (out.hs_m != null && !(out.hs_m > 0 && out.hs_m < 20)) { console.warn('Onwaarschijnlijke golfhoogte, weggelaten:', out.hs_cm); out.hs_m = null; }
 if (out.wind_ms != null && !(out.wind_ms >= 0 && out.wind_ms < 70)) { out.wind_ms = null; }
