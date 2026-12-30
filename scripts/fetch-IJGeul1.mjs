@@ -2,6 +2,7 @@
 //  - golfhoogte van meetboei IJGeul 1 (Rijkswaterstaat Waterinfo)
 //  - wind, windrichting en windstoten op de Zuidpier, waterstand IJmuiden Haven (HMC Infobord IJmuiden)
 //  - open/gesloten van de Zuidpier en Noordpier (IJmuider Reddingsbrigade, ijrb.nl)
+//  - bewolking, mist en neerslag voor de Zuidpier (MET Norway, CC BY 4.0) en temperatuur (KNMI-station Wijk aan Zee)
 // Lukt een bron niet, dan blijven die velden leeg; alleen als er helemaal niets binnenkomt, faalt de run.
 // Draait in GitHub Actions met Node 20 of nieuwer; geen extra pakketten nodig.
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -95,6 +96,55 @@ async function pieren() {
   return { zuidpier: z, noordpier: n, pier_opgehaald: new Date().toISOString() };
 }
 
+// ---------- weer: MET Norway (model, voor het punt van de Zuidpier) ----------
+const MET = 'https://api.met.no/weatherapi/locationforecast/2.0/complete?lat=52.463&lon=4.535&altitude=0';
+const MET_UA = { 'User-Agent': 'IJmuiden-Pier-Onshore/1.0 https://dutchwavepower.com', Accept: 'application/json' };   // MET Norway vraagt om herkenbare afzender
+export function weerTekst(code, bewolking, mist) {
+  const c = (code || '').replace(/_.*$/, '');
+  if (c === 'fog' || mist >= 60) return 'mist';
+  const buien = c.includes('showers'), mate = c.startsWith('light') ? 'lichte ' : c.startsWith('heavy') ? 'zware ' : '';
+  const soort = c.includes('sleet') ? 'natte sneeuw' : c.includes('snow') ? 'sneeuw' : c.includes('rain') ? 'regen' : null;
+  let t = soort ? (buien ? mate + soort + 'buien' : mate + soort) : bewolking < 15 ? 'helder' : bewolking < 40 ? 'licht bewolkt' : bewolking < 75 ? 'half bewolkt' : 'bewolkt';
+  if (c.includes('thunder')) t += ' en onweer';
+  return t;
+}
+export function weerUit(j, nu) {
+  const rij = j.properties.timeseries.filter(r => r.data.next_1_hours).sort((a, b) => Math.abs(new Date(a.time) - nu) - Math.abs(new Date(b.time) - nu))[0];
+  if (!rij || Math.abs(new Date(rij.time) - nu) > 2 * 3600e3) throw new Error('Weer: geen uur dichtbij genoeg');
+  const d = rij.data.instant.details, h = rij.data.next_1_hours, code = h.summary.symbol_code || '';
+  const mm = h.details && h.details.precipitation_amount != null ? h.details.precipitation_amount : null;
+  const neerslag = code.includes('sleet') ? 'natte sneeuw' : code.includes('snow') ? 'sneeuw' : code.includes('rain') ? 'regen' : null;
+  return { weer_uur: rij.time, weer_code: code, weer_tekst: weerTekst(code, d.cloud_area_fraction, d.fog_area_fraction || 0),
+    bewolking_pct: d.cloud_area_fraction, mist_pct: d.fog_area_fraction != null ? d.fog_area_fraction : null,
+    neerslag, neerslag_mm_u: mm, temp_c: d.air_temperature, temp_bron: 'MET Norway' };
+}
+async function weer() {
+  const res = await fetch(MET, { headers: MET_UA, signal: AbortSignal.timeout(20000) });
+  if (!res.ok) throw new Error(`MET Norway: HTTP ${res.status}`);
+  return weerUit(await res.json(), Date.now());
+}
+
+// ---------- gemeten temperatuur: KNMI, station Wijk aan Zee ----------
+const KNMI = 'https://www.knmi.nl/nederland-nu/weer/waarnemingen';
+export function knmiTemp(html) {
+  const kaal = x => x.replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+  for (const [, tabel] of html.matchAll(/<table[^>]*>([\s\S]*?)<\/table>/gi)) {
+    const rijen = [...tabel.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/gi)].map(r => [...r[1].matchAll(/<t[hd][^>]*>([\s\S]*?)<\/t[hd]>/gi)].map(c => kaal(c[1])));
+    const kop = rijen.find(r => r.some(c => /^Temp/i.test(c))), rij = rijen.find(r => /^Wijk aan Zee/i.test(r[0] || ''));
+    if (!kop || !rij) continue;
+    const t = rij[kop.findIndex(c => /^Temp/i.test(c))];
+    if (/^-?\d+([.,]\d+)?$/.test(t || '')) { const v = Number(t.replace(',', '.')); if (v > -30 && v < 45) return v; }
+  }
+  return null;
+}
+async function wijkAanZee() {
+  const res = await fetch(KNMI, { headers: { ...UA, Accept: 'text/html' }, signal: AbortSignal.timeout(20000) });
+  if (!res.ok) throw new Error(`KNMI: HTTP ${res.status}`);
+  const t = knmiTemp(await res.text());
+  if (t == null) throw new Error('KNMI: temperatuur Wijk aan Zee niet gevonden');
+  return { temp_c: t, temp_bron: 'KNMI Wijk aan Zee' };
+}
+
 // ---------- samenvoegen ----------
 const out = { station: 'IJGeul 1', bron: 'Rijkswaterstaat (Waterinfo en HMC Infobord IJmuiden)' };
 let ok = false;
@@ -114,6 +164,8 @@ try {
 
 Object.assign(out, { zuidpier: null, noordpier: null, pier_opgehaald: null });
 try { Object.assign(out, await pieren()); } catch (e) { console.warn(e.message); }
+
+for (const bron of [weer, wijkAanZee]) { try { Object.assign(out, await bron()); } catch (e) { console.warn(e.message); } }
 
 if (out.hs_m != null && !(out.hs_m > 0 && out.hs_m < 20)) { console.warn('Onwaarschijnlijke golfhoogte, weggelaten:', out.hs_cm); out.hs_m = null; }
 if (out.wind_ms != null && !(out.wind_ms >= 0 && out.wind_ms < 70)) { out.wind_ms = null; }
